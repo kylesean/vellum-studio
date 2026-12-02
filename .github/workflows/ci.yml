@@ -48,7 +48,9 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           # Locked install: uv.lock is the single source of truth, so CI resolves
-          # exactly the versions contributors get locally.
+          # exactly the versions contributors get locally. `uv sync` writes into
+          # ./.venv, which is why the test step below invokes that interpreter
+          # explicitly instead of the system `python`.
           pip install uv
           uv sync --frozen --no-install-project
       - name: Install world-atlas basemap data for map compiler tests
@@ -60,4 +62,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Python media compiler & security tests
-        run: python -m unittest discover -s tests -v
+        run: .venv/bin/python -m unittest discover -s tests -v
