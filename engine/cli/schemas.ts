@@ -218,6 +218,7 @@ export const CoverConfigSchema = z
     zhTitle: z.string().min(1).optional(),
     enTitle: z.string().min(1).optional(),
     zhSubtitle: z.string().optional(),
+    enSubtitle: z.string().optional(),
     etymologyChain: z.string().optional(),
     heroImage: z.string().min(1),
     companionImage: z.string().min(1).optional(),

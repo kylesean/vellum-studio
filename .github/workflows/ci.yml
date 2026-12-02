@@ -14,9 +14,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here — action-setup reads `packageManager` from package.json.
+      # Supplying both makes it fail with "Multiple versions of pnpm specified".
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,9 +52,8 @@ jobs:
           pip install uv
           uv sync --frozen --no-install-project
       - name: Install world-atlas basemap data for map compiler tests
+        # No `version:` — action-setup reads `packageManager` from package.json.
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -34,6 +34,8 @@ export interface CoverConfig {
   enTitle?: string;
   /** Short secondary editorial sub-line (e.g. "古罗马参选者为何把白袍涂满白垩？"). */
   zhSubtitle?: string;
+  /** English-first sub-line, used when the cover has no `zhSubtitle`. */
+  enSubtitle?: string;
   /** Optional etymology formula pill/ribbon (e.g. "śarkarā → sukkar → sugar"). */
   etymologyChain?: string;
   /** Primary hero dip-pen cutout PNG path relative to public/. */
@@ -221,19 +223,22 @@ export const EditorialCover: React.FC<{
                 </div>
               ) : null}
 
-              {config.zhSubtitle ? (
+              {config.zhSubtitle || config.enSubtitle ? (
                 <div
                   style={{
-                    fontFamily: '"Noto Serif CJK SC", "Source Han Serif SC", serif',
+                    fontFamily: config.zhSubtitle
+                      ? '"Noto Serif CJK SC", "Source Han Serif SC", serif'
+                      : `"${F.caption.family}", serif`,
                     fontWeight: 400,
-                    fontSize: 32,
+                    fontSize: config.zhSubtitle ? 32 : 30,
+                    fontStyle: config.zhSubtitle ? 'normal' : 'italic',
                     color: subInk,
                     lineHeight: 1.48,
                     marginTop: 22,
-                    letterSpacing: '0.04em',
+                    letterSpacing: config.zhSubtitle ? '0.04em' : '0.01em',
                   }}
                 >
-                  {config.zhSubtitle}
+                  {config.zhSubtitle ?? config.enSubtitle}
                 </div>
               ) : null}
             </div>
@@ -394,19 +399,22 @@ export const EditorialCover: React.FC<{
               </div>
             ) : null}
 
-            {config.zhSubtitle ? (
+            {config.zhSubtitle || config.enSubtitle ? (
               <div
                 style={{
-                  fontFamily: '"Noto Serif CJK SC", "Source Han Serif SC", serif',
+                  fontFamily: config.zhSubtitle
+                    ? '"Noto Serif CJK SC", "Source Han Serif SC", serif'
+                    : `"${F.caption.family}", serif`,
                   fontWeight: 400,
                   fontSize: 30,
+                  fontStyle: config.zhSubtitle ? 'normal' : 'italic',
                   color: subInk,
                   lineHeight: 1.44,
                   marginTop: 14,
-                  letterSpacing: '0.05em',
+                  letterSpacing: config.zhSubtitle ? '0.05em' : '0.01em',
                 }}
               >
-                {config.zhSubtitle}
+                {config.zhSubtitle ?? config.enSubtitle}
               </div>
             ) : null}
           </div>

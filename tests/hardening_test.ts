@@ -411,6 +411,19 @@ test('CoverConfigSchema supports English-first covers and MapConfigSchema suppor
     }).success,
     true,
   );
+  // Regression: `enSubtitle` was read by EditorialCover but missing from the schema,
+  // so every English-first cover with a sub-line failed validation outright.
+  assert.equal(
+    CoverConfigSchema.safeParse({
+      archetype: 'night_folio',
+      eyebrow: 'WORD ORIGINS',
+      heroWord: 'atlas',
+      enTitle: 'Why a Titan *Holds* the Map',
+      enSubtitle: 'One word, two thousand years of cartography',
+      heroImage: 'shared/props/wooden_spoon.png',
+    }).success,
+    true,
+  );
   assert.equal(
     CoverConfigSchema.safeParse({
       archetype: 'night_folio',

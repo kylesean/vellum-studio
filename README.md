@@ -19,25 +19,26 @@ It exists to decouple deterministic rendering, typography, cartography, audio ma
 ## Showcase
 
 **`sugar`** — Sanskrit **śarkarā** → Persian **shakar** → Arabic **sukkar** → Latin **zucchero** → English **sugar**.
-The complete 47.6 s film, 1440×2560 @ 60 fps (downscaled to 480 px for the web):
 
 <p align="center">
-  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4">
-    <img src="https://raw.githubusercontent.com/kylesean/vellum-studio/main/docs/showcase/sugar_poster.jpg" width="330" alt="Play the sugar episode">
-  </a>
+  <img src="./docs/showcase/sugar_showcase.gif" width="330" alt="sugar — six beats from the episode">
 </p>
 
+<p align="center"><sub>Six beats from the 47.6 s film, 1440×2560 @ 60 fps. <b>GIF: silent, 10 s.</b></sub></p>
+
+**Full episode with audio** — GitHub cannot play a repository video inline (it strips `<video>` and
+serves release assets as downloads), so the complete cut is linked rather than embedded:
+
 <p align="center">
-  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4"><strong>▶ Click to play the full episode</strong></a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4"><strong>▶ 480 px, 1.6 MB</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_2k_60fps.mp4">2K master (43 MB)</a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_2k_60fps.mp4">2K master, 43 MB</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/kylesean/vellum-studio/releases/tag/v0.1.0">All release assets</a>
 </p>
 
-<p align="center"><sub>Audio included. The 2K 60fps master is a build artifact — <code>pnpm vellum master sugar</code> reproduces it from the tracked seed media.</sub></p>
-
-> Both video files also live in [`docs/showcase/`](./docs/showcase/) for offline clones. The links above point at the release so GitHub serves them with the right content type.
+> Both files also live in [`docs/showcase/`](./docs/showcase/) for offline clones. The 2K master is
+> a build artifact — `pnpm vellum master sugar` reproduces it from the tracked seed media.
 
 | Episode | Genre & Cover Archetype | 4:3 Horizontal (`1660×1242`) | 3:4 Portrait (`1242×1660`) |
 | :--- | :--- | :---: | :---: |
@@ -202,13 +203,18 @@ until you want the feature that needs it.
 > `libnss3`, `libatk1.0-0`, `libgbm1`, `libasound2` and friends — `pnpm exec remotion browser ensure`
 > reports what is missing.
 
-### Tier 2 — required for Chinese subtitles and covers
+### Tier 2 — required only if you use Chinese
 
 | Dependency | Why | Install |
 |---|---|---|
-| **Noto Serif CJK SC** (or Source Han Serif SC) | 中文 subtitles and cover titles; ~15–20 MB so it is not bundled | `sudo apt-get install -y fonts-noto-cjk` |
+| **Noto Serif CJK SC** (or Source Han Serif SC) | Chinese subtitle glyphs and Chinese cover titles; ~15–20 MB so it is not bundled | `sudo apt-get install -y fonts-noto-cjk` |
 
-`pnpm vellum doctor` checks this explicitly (`font_cjk_serif`).
+**Covers are not Chinese-only.** `cover.json` accepts `enTitle` / `enSubtitle` on their own — when
+`zhTitle` is omitted the cover renders English-first, with Latin type from the bundled fonts. You
+need this tier only for the Chinese line of a cover, or for `zh` subtitles.
+
+`pnpm vellum doctor` reports it as `font_cjk_serif`; a missing CJK font is only a problem for
+episodes that actually use Chinese.
 
 ### Tier 3 — optional Python media compilers
 
@@ -529,25 +535,24 @@ a full custom `Episode.tsx` with the Remotion motion kit available.
 ## 展示
 
 **`sugar`** —— 梵语 **śarkarā** → 波斯语 **shakar** → 阿拉伯语 **sukkar** → 拉丁语 **zucchero** → 英语 **sugar**。
-完整 47.6 秒成片，1440×2560 @ 60fps（为网页播放缩至 480px）：
 
 <p align="center">
-  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4">
-    <img src="https://raw.githubusercontent.com/kylesean/vellum-studio/main/docs/showcase/sugar_poster.jpg" width="330" alt="点击播放 sugar 这一期">
-  </a>
+  <img src="./docs/showcase/sugar_showcase.gif" width="330" alt="sugar —— 六个镜头">
 </p>
 
+<p align="center"><sub>47.6 秒成片中的六个镜头，1440×2560 @ 60fps。<b>GIF：无声，10 秒。</b></sub></p>
+
+**含配音的完整成片** —— GitHub 无法内联播放仓库内的视频（会清洗 `<video>`，release 资产也强制以附件下载），所以完整成片用链接而非内嵌：
+
 <p align="center">
-  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4"><strong>▶ 点击播放完整成片</strong></a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4"><strong>▶ 480px 版，1.6 MB</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_2k_60fps.mp4">2K 母版（43 MB）</a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_2k_60fps.mp4">2K 母版，43 MB</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/kylesean/vellum-studio/releases/tag/v0.1.0">全部发布附件</a>
 </p>
 
-<p align="center"><sub>含配音。2K 60fps 母版属于构建产物 —— <code>pnpm vellum master sugar</code> 可从已跟踪的种子素材复现。</sub></p>
-
-> 两个视频文件也保留在 [`docs/showcase/`](./docs/showcase/) 内，供离线克隆使用。上面的链接指向 release，以便 GitHub 以正确的 content type 提供。
+> 两个文件也保留在 [`docs/showcase/`](./docs/showcase/) 内，供离线克隆使用。2K 母版属于构建产物 —— `pnpm vellum master sugar` 可从已跟踪的种子素材复现。
 
 仓库内含两部完整的 60fps 参考片（`public/episodes/{candidate,sugar}/` 附编译好的种子素材）。用 `pnpm vellum preview <slug>` 可自行渲染。
 
@@ -619,7 +624,7 @@ Vellum Studio 制作的是**竖屏视觉论文** —— 用画面与文字论证
 | **ffmpeg + ffprobe** | 需含 `libx264`、`aac`、`loudnorm` | 编码、响度、抽帧 |
 | **Remotion Chromium** | 首次渲染自动下载（约 150MB） | 真正的光栅化器 |
 
-### 第二层 —— 中文字幕与封面必需
+### 第二层 —— 只有用中文时才需要
 
 **Noto Serif CJK SC**（或思源宋体）。因体积约 15–20MB 不打包，需系统安装：
 
@@ -628,7 +633,9 @@ sudo apt-get install -y fonts-noto-cjk      # Debian / Ubuntu
 sudo dnf install -y google-noto-serif-cjk-fonts   # Fedora
 ```
 
-`pnpm vellum doctor` 会检查此项（`font_cjk_serif`）。
+**封面不是只能做中文。** `cover.json` 可以只给 `enTitle` / `enSubtitle` —— 不给 `zhTitle` 时封面就走英文优先版式，字体用仓库内打包的拉丁字体。只有封面的中文行、或 `zh` 字幕，才需要这一层。
+
+`pnpm vellum doctor` 会报告 `font_cjk_serif`；缺 CJK 字体只影响真正用中文的那一期。
 
 ### 第三层 —— 可选的 Python 媒体编译器
 
