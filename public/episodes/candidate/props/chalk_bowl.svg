@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 300" fill="none">
+  <!-- Roman terracotta chalk bowl (A-track crisp SVG) -->
+  <ellipse cx="180" cy="116" rx="116" ry="34" fill="#F6EEE1" stroke="#1E1811" stroke-width="7" stroke-linejoin="round"/>
+  <!-- Mound of bright white chalk powder -->
+  <path d="M 84 114 C 102 68, 148 48, 182 48 C 222 48, 260 72, 276 114 C 242 128, 118 128, 84 114 Z" fill="#FFFFFF" stroke="#1E1811" stroke-width="7" stroke-linejoin="round"/>
+  <!-- Chalk stick resting on mound -->
+  <path d="M 192 84 L 244 62 L 254 78 L 202 100 Z" fill="#F6EEE1" stroke="#1E1811" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="197" cy="92" rx="6" ry="9" transform="rotate(-24 197 92)" fill="#E5D7BF" stroke="#1E1811" stroke-width="4.5"/>
+  <!-- Terracotta bowl body -->
+  <path d="M 64 116 C 68 188, 110 226, 180 226 C 250 226, 292 188, 296 116 C 262 142, 98 142, 64 116 Z" fill="#A8391F" stroke="#1E1811" stroke-width="7" stroke-linejoin="round"/>
+  <!-- Bowl rim band -->
+  <path d="M 64 116 C 98 142, 262 142, 296 116" fill="none" stroke="#1E1811" stroke-width="7" stroke-linecap="round"/>
+  <!-- Subtle pedestal foot -->
+  <path d="M 134 222 L 124 252 L 236 252 L 226 222 Z" fill="#8C2F18" stroke="#1E1811" stroke-width="7" stroke-linejoin="round"/>
+  <!-- Subtle ink hatching inside bowl shadow -->
+  <path d="M 218 156 C 234 152, 250 146, 264 138" stroke="#1E1811" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 206 182 C 228 178, 248 168, 264 156" stroke="#1E1811" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

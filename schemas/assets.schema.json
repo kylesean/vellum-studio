@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vellum-studio.dev/schemas/assets.schema.json",
+  "title": "Vellum Studio 2-Wave Asset Manifest",
+  "type": "object",
+  "required": ["id", "assets"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_]{0,48}$" },
+    "stylePreamble": { "type": "string" },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "target"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_]{0,60}$" },
+          "kind": { "type": "string", "enum": ["cutout", "scene", "video_scene", "video_sprite"] },
+          "target": { "type": "string", "description": "Output path relative to public/" },
+          "aspect": { "type": "string" },
+          "optional": { "type": "boolean", "default": false },
+          "reusable": { "type": "boolean", "default": false },
+          "crop": { "type": "boolean", "default": true },
+          "pad": { "type": "integer", "minimum": 0, "default": 12 },
+          "whiteThresh": { "type": "integer", "minimum": 180, "maximum": 255, "default": 236 },
+          "baseFrame": { "type": "string", "description": "First frame image for Wave 2 I2V assets" },
+          "notes": { "type": "string" },
+          "prompt": { "type": "string" }
+        }
+      }
+    }
+  }
+}

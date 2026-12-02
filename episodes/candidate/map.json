@@ -1,0 +1,48 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "bbox": {
+    "lon0": -10,
+    "lon1": 22,
+    "lat0": 34,
+    "lat1": 62
+  },
+  "seaColor": "#F6EEE1",
+  "landColor": "#DFCFAF",
+  "baseFile": "episodes/candidate/plates/europe_flat_base.png",
+  "zones": [
+    {
+      "name": "italy",
+      "file": "episodes/candidate/plates/zone_italy.png",
+      "color": "#B83920",
+      "inlandFeather": 16,
+      "wobblePx": 12,
+      "opacity": 0.92,
+      "polygons": [
+        [[6.8, 46.2], [13.8, 46.2], [19.0, 39.8], [16.2, 36.2], [7.5, 38.4]]
+      ]
+    },
+    {
+      "name": "france",
+      "file": "episodes/candidate/plates/zone_france.png",
+      "color": "#2C5E6F",
+      "inlandFeather": 18,
+      "wobblePx": 14,
+      "opacity": 0.90,
+      "polygons": [
+        [[-5.2, 48.8], [2.2, 51.0], [7.5, 49.0], [7.0, 43.4], [-1.8, 43.2], [-4.8, 47.6]]
+      ]
+    },
+    {
+      "name": "britain",
+      "file": "episodes/candidate/plates/zone_britain.png",
+      "color": "#C26D4F",
+      "inlandFeather": 14,
+      "wobblePx": 10,
+      "opacity": 0.92,
+      "polygons": [
+        [[-11.2, 59.8], [2.2, 59.8], [2.2, 49.6], [-11.2, 49.6]]
+      ]
+    }
+  ]
+}

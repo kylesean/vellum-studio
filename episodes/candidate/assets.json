@@ -1,0 +1,35 @@
+{
+  "id": "candidate",
+  "assets": [
+    {
+      "id": "roman_candidate_wool",
+      "kind": "cutout",
+      "aspect": "9:16",
+      "target": "episodes/candidate/props/roman_candidate_wool.png",
+      "prompt": "Dip-pen Roman hopeful wearing unbleached wool toga on solid white background."
+    },
+    {
+      "id": "roman_candidate_white",
+      "kind": "cutout",
+      "aspect": "9:16",
+      "target": "episodes/candidate/props/roman_candidate_white.png",
+      "prompt": "Dip-pen Roman candidate wearing chalk-bleached bright white toga candida on solid white background."
+    },
+    {
+      "id": "chalk_bowl_clean",
+      "kind": "cutout",
+      "aspect": "1:1",
+      "reusable": true,
+      "target": "episodes/candidate/props/chalk_bowl_clean.png",
+      "prompt": "Dip-pen terracotta Roman bowl heaped with white chalk powder and chalk sticks on solid white background."
+    },
+    {
+      "id": "roman_candle_clean",
+      "kind": "cutout",
+      "aspect": "1:1",
+      "reusable": true,
+      "target": "episodes/candidate/props/roman_candle_clean.png",
+      "prompt": "Dip-pen beeswax Roman candle with glowing flame on solid white background."
+    }
+  ]
+}

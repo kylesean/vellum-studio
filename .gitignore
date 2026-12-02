@@ -1,0 +1,38 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment secrets (never commit API keys)
+.env
+.env.*
+!.env.example
+
+# Render outputs, previews, covers & visual QC sheets (unified artifact root)
+outputs/
+
+# Compiled per-episode runtime media — ignore user episodes by default,
+# while tracking the included flagship showcase seed media (`candidate`, `sugar`).
+public/episodes/*
+!public/episodes/.gitkeep
+!public/episodes/candidate/
+!public/episodes/candidate/**
+!public/episodes/sugar/
+!public/episodes/sugar/**
+
+# Raw AI-generated art & I2V drop-in staging
+episodes/*/raw_art/*
+!episodes/*/raw_art/.gitkeep
+
+# Caches, logs, temp & local IDE/OS files
+.cache/
+.eslintcache
+.codegraph/
+.DS_Store
+Thumbs.db
+*.log
+*.partial.mp4
+/tmp/

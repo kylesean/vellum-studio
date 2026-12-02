@@ -1,0 +1,108 @@
+{
+  "id": "sugar",
+  "stylePreamble": "European medieval-manuscript calligraphic dip-pen editorial illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811) tapering to crisp curled ends, flat 4-color vintage print fills (brick terracotta #B83920, Prussian navy #2C435E, golden ochre #D9A95B, porcelain ivory #F6EEE1), zero gradients, zero drop shadows, zero text, pure solid #FFFFFF background for cutouts.",
+  "assets": [
+    {
+      "id": "wooden_spoon",
+      "kind": "cutout",
+      "aspect": "4:3",
+      "reusable": true,
+      "target": "episodes/sugar/props/wooden_spoon.png",
+      "notes": "开场与结尾回环的倾倒糖勺；纯白底透明抠图。",
+      "prompt": "Editorial dip-pen calligraphic spot illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811), flat vintage print fills, zero gradients, zero shadow. A tilted antique wooden spoon angled slightly downward left-to-right (brick-terracotta handle #B83920 on left, cream-ivory hollow scoop bowl #F6EEE1 on right) holding a pinch of faceted golden-ochre sugar crystals (#D9A95B). Pure solid #FFFFFF background with generous margins. Strictly NO text, NO frame, NO shadow."
+    },
+    {
+      "id": "india_boil_scene",
+      "kind": "scene",
+      "aspect": "9:16",
+      "target": "episodes/sugar/plates/india_boil_scene.jpg",
+      "notes": "满幅 9:16 古印度海岸煮糖绘本场景（已入库，可直接作为下方 `india_boil_loop` 的 I2V 首帧！）。",
+      "prompt": "Vertical 9:16 editorial dip-pen calligraphic scenic illustration (Vellum manuscript style): variable espresso-brown ink outlines (#241811) with curling flourish ends, flat vintage book-print colors, zero gradients. Upper 58%: completely empty pale warm cream sky (#F8F1DF). Horizon band: calm muted slate-blue sea (#79A7B8) with thin ink waves. Lower 36%: warm sandy beach (#E6CD9E). Left edge: tall olive-green sugarcane stalks (#7A8B4B) curving inward with curled leaf tips. Right edge: leaning palm tree. Center-bottom: ancient Indian villager in brick-terracotta wrapped dhoti and turban (#B83920), ivory skin (#F6EEE1), stirring a dark navy iron cauldron (#2C435E) over a clay hearth with brick-red flames. Strictly NO text, NO steam lines, NO border."
+    },
+    {
+      "id": "india_boil_loop",
+      "kind": "video_scene",
+      "aspect": "9:16",
+      "optional": true,
+      "baseFrame": "public/episodes/sugar/plates/india_boil_scene.jpg",
+      "target": "episodes/sugar/plates/india_boil_loop.mp4",
+      "notes": "【强烈推荐升级】把 `public/episodes/sugar/plates/india_boil_scene.jpg` 作为首帧喂给 Kling / Seedance / Veo / Hailuo / 本地 H3，生成 4–5 秒定机位 2D 动画并投放至 `raw_art/india_boil_loop.mp4`，人物立刻真实搅锅+火苗跳动+袅袅蒸汽！",
+      "prompt": "Static locked tripod camera, strictly flat 2D hand-drawn medieval book illustration animation (NO 3D, NO camera movement, NO lighting shifts, preserve exact crisp dark-brown ink outlines and flat colors). Only three gentle looping motions occur: (1) the Indian villager's arms and hands smoothly stir the wooden stick back and forth inside the navy iron cauldron; (2) the small brick-red fire flames inside the clay hearth flicker gently; (3) thin soft hand-drawn steam wisps rise slowly from the pot. The sky, sea horizon, sand, sugarcane, palm tree, and character's legs/body remain completely still."
+    },
+    {
+      "id": "sugar_gravel",
+      "kind": "cutout",
+      "aspect": "4:3",
+      "reusable": true,
+      "target": "episodes/sugar/props/sugar_gravel.png",
+      "notes": "金黄粗糖晶砾（śarkarā = gravel），用于开场堆叠、场景 3 角落与场景 4 Match Cut 居中特写。",
+      "prompt": "Editorial dip-pen calligraphic spot illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811) with delicate calligraphic S-scroll flourishes at the base, flat colors, zero shadow. A rustic mound of faceted golden-amber raw sugar crystal chunks (#E4BC74 and #C89346) resting on an ink S-curl flourish with 2-3 stray crystal pebbles beside it. Pure solid #FFFFFF background with wide clean margins. Strictly NO text, NO shadow, NO paper texture."
+    },
+    {
+      "id": "trade_handoff",
+      "kind": "cutout",
+      "aspect": "16:9",
+      "crop": false,
+      "target": "episodes/sugar/props/trade_handoff.png",
+      "notes": "丝路交接双手与空白米白布袋（已拆分为左红袖布袋 + 右棕袖双独立图层，实现先松手再抽离的戏剧节奏）。",
+      "prompt": "Editorial dip-pen calligraphic illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811) with curled ribbon ends, flat 4-color medieval manuscript fills, zero gradients. Two medieval merchant sleeves/hands entering horizontally from opposite edges to pass a round tied parchment-cream trade sack (#F6EEE1) in the center: left brick-terracotta sleeve (#B83920) grasping the top knot with a curling red ribbon; right russet-ochre sleeve (#9C5A2C) cradling the bottom of the sack with an open palm. Front belly of the sack MUST be completely BLANK (no text). Pure solid #FFFFFF background. Strictly NO dark background, NO road, NO text."
+    },
+    {
+      "id": "trade_left_sack",
+      "kind": "cutout",
+      "aspect": "16:9",
+      "optional": true,
+      "target": "episodes/sugar/props/trade_left_sack.png",
+      "notes": "从 `trade_handoff.png` 拆分出的左侧红袖+布袋图层，用于手部交接松手动画。",
+      "prompt": "Derived left-hand + sack cutout split from trade_handoff.png."
+    },
+    {
+      "id": "trade_right_hand",
+      "kind": "cutout",
+      "aspect": "16:9",
+      "optional": true,
+      "target": "episodes/sugar/props/trade_right_hand.png",
+      "notes": "从 `trade_handoff.png` 拆分出的右侧棕袖承接手图层。",
+      "prompt": "Derived right-hand cutout split from trade_handoff.png."
+    },
+    {
+      "id": "sugarcane_tuft",
+      "kind": "cutout",
+      "aspect": "1:1",
+      "reusable": true,
+      "target": "episodes/sugar/props/sugarcane_tuft.png",
+      "notes": "地图地中海沿岸依次长出的微型蘸水笔甘蔗苗（已入库）。",
+      "prompt": "Editorial dip-pen calligraphic miniature spot illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811), flat olive-green fills (#7A8B4B), zero gradients. A small compact cluster of 2-3 jointed sugarcane stalks with gracefully curling leaf blades sprouting upward from a tiny ink baseline. Pure solid #FFFFFF background with generous margins. Strictly NO text, NO shadow."
+    },
+    {
+      "id": "arabian_camel",
+      "kind": "cutout",
+      "aspect": "4:3",
+      "optional": true,
+      "reusable": true,
+      "target": "episodes/sugar/props/arabian_camel.png",
+      "notes": "波斯/阿拉伯西传段跟拍视差行走的蘸水笔单峰骆驼（静图即可，也可配合下方 `arabian_camel_walk` 升级为真迈步走路透明循环动画！）。",
+      "prompt": "Editorial dip-pen calligraphic spot illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811) with curling tail and fur flourishes, flat classical manuscript colors, zero gradients, zero shadow. Full-body side-profile Arabian dromedary camel walking toward the LEFT, pale cream-ivory coat (#F6EEE1), wearing a brick-terracotta red saddle blanket (#B83920) topped with two tied pale-cream merchant cargo sacks on its hump. Pure solid #FFFFFF background with generous white margins on all 4 sides. Strictly NO text, NO map lines, NO ground shadow."
+    },
+    {
+      "id": "arabian_camel_walk",
+      "kind": "video_sprite",
+      "aspect": "4:3",
+      "optional": true,
+      "baseFrame": "public/episodes/sugar/props/arabian_camel.png",
+      "target": "episodes/sugar/props/arabian_camel_walk.webm",
+      "notes": "【可选神级动态精灵】用 `arabian_camel.png`（白底原图）作为首帧跑 I2V，让骆驼在纯白底上原地迈步走路（4秒），投放至 `raw_art/arabian_camel_walk.mp4` 后流水线自动逐帧无损抠出透明通道 VP9 `.webm`！",
+      "prompt": "Static locked camera, strictly flat 2D hand-drawn medieval book illustration on a 100% pure solid white (#FFFFFF) background with ZERO ground shadow and ZERO camera motion. The side-profile Arabian camel walks smoothly in place facing left in a gentle looping gait (legs alternating calmly, head and cargo sacks bobbing softly). Keep crisp espresso-brown ink outlines and flat cream/brick-red fills completely consistent."
+    },
+    {
+      "id": "mediterranean_ship",
+      "kind": "cutout",
+      "aspect": "4:3",
+      "optional": true,
+      "reusable": true,
+      "target": "episodes/sugar/props/mediterranean_ship.png",
+      "notes": "西班牙→意大利地中海航线滑行的蘸水笔三角帆船（投放至 `raw_art/mediterranean_ship.png` 即可自动启航！）。",
+      "prompt": "Editorial dip-pen calligraphic spot illustration (Vellum manuscript style): bold variable-width espresso-brown ink linework (#241811), flat classical manuscript colors, zero gradients, zero shadow. Miniature medieval Mediterranean lateen-rigged wooden merchant sailboat sailing toward the RIGHT: curved terracotta-brown wooden hull (#9E4B2E) with cream deck trim and a billowing brick-red triangular lateen sail (#B83920) on a slender mast. Pure solid #FFFFFF background with generous margins on all 4 sides. Strictly NO text, NO water waves, NO shadow, NO paper texture."
+    }
+  ]
+}

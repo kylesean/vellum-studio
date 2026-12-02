@@ -1,0 +1,13 @@
+[project]
+name = "vellum-studio"
+version = "0.1.0"
+license = { text = "MIT" }
+description = "Optional Python DSP/CV compilers for Vellum Studio (local Edge-TTS/Whisper/foley, borderless Mode A/C/D maps, PNG/VP9 alpha matting)."
+requires-python = ">=3.11"
+dependencies = [
+  "edge-tts==7.4.2",
+  "faster-whisper==1.2.1",
+  "numpy==2.4.6",
+  "pillow==13.0.0",
+  "scipy==1.17.1",
+]

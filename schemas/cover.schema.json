@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vellum-studio.dev/schemas/cover.schema.json",
+  "title": "Vellum Studio Topic-Tailored 4:3 & 3:4 Editorial Cover Specification",
+  "type": "object",
+  "required": ["archetype", "eyebrow", "heroWord", "heroImage"],
+  "anyOf": [{ "required": ["zhTitle"] }, { "required": ["enTitle"] }],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "archetype": { "type": "string", "enum": ["book_folio", "atlas_poster", "night_folio"] },
+    "eyebrow": { "type": "string" },
+    "heroWord": { "type": "string" },
+    "zhTitle": { "type": "string", "description": "Supports *brick-red* inline italic highlight and \\n line breaks" },
+    "enTitle": { "type": "string", "description": "Optional English-first cover headline (supports *brick-red* and \\n)" },
+    "zhSubtitle": { "type": "string" },
+    "etymologyChain": { "type": "string" },
+    "heroImage": { "type": "string", "description": "Primary hero cutout path relative to public/" },
+    "companionImage": { "type": "string", "description": "Optional companion cutout path relative to public/" },
+    "companionPosition": { "type": "string", "enum": ["bottom-right", "bottom-left", "top-right"], "default": "bottom-right" },
+    "backdropImage": { "type": "string" },
+    "backdropOverlay": { "type": "string" },
+    "backdropTransform": { "type": "string" },
+    "footerNote": { "type": "string" }
+  }
+}

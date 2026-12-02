@@ -1,0 +1,110 @@
+{
+  "width": 2800,
+  "height": 1800,
+  "bbox": {
+    "lon0": -16,
+    "lon1": 102,
+    "lat0": 4,
+    "lat1": 62
+  },
+  "seaColor": "#F6EEE1",
+  "landColor": "#E3D6C0",
+  "coastSmooth": 5.5,
+  "minIslandArea": 180,
+  "coastStroke": "#241811",
+  "coastWidth": 4.8,
+  "coastOpacity": 0.96,
+  "baseFile": "episodes/sugar/plates/eurasia_base.png",
+  "coastFile": "episodes/sugar/plates/eurasia_coast.png",
+  "zones": [
+    {
+      "name": "india",
+      "file": "episodes/sugar/plates/zone_india.png",
+      "color": "#A64A32",
+      "inlandFeather": 2.5,
+      "wobblePx": 10,
+      "opacity": 0.94,
+      "polygons": [
+        [[68, 24], [73, 33], [79, 32], [87, 27], [90, 22], [86, 15], [81, 6], [74, 7], [71, 16], [68, 22]]
+      ]
+    },
+    {
+      "name": "persia",
+      "file": "episodes/sugar/plates/zone_persia.png",
+      "color": "#AB6754",
+      "inlandFeather": 2.5,
+      "wobblePx": 12,
+      "opacity": 0.92,
+      "polygons": [
+        [[45, 38], [54, 39], [62, 35], [63, 25], [56, 25], [48, 30], [44, 35]]
+      ]
+    },
+    {
+      "name": "arabia",
+      "file": "episodes/sugar/plates/zone_arabia.png",
+      "color": "#AB6754",
+      "inlandFeather": 2.5,
+      "wobblePx": 10,
+      "opacity": 0.93,
+      "polygons": [
+        [[36.2, 31.2], [41.5, 32.8], [48, 31], [54, 26], [60, 22], [58, 16], [44, 12], [41.5, 18], [37.8, 24], [35.4, 29]]
+      ]
+    },
+    {
+      "name": "iberia",
+      "file": "episodes/sugar/plates/zone_iberia.png",
+      "color": "#AB6E5C",
+      "inlandFeather": 2.0,
+      "wobblePx": 8,
+      "opacity": 0.92,
+      "polygons": [
+        [[-10, 43.8], [-1.8, 43.4], [3.5, 42.3], [1.5, 36.4], [-9.8, 36.2]],
+        [[11.8, 38.6], [16.2, 38.6], [16.0, 36.3], [11.8, 36.4]]
+      ]
+    },
+    {
+      "name": "italy",
+      "file": "episodes/sugar/plates/zone_italy.png",
+      "color": "#AB6E5C",
+      "inlandFeather": 2.0,
+      "wobblePx": 8,
+      "opacity": 0.92,
+      "polygons": [
+        [[6.8, 46.2], [13.8, 46.2], [19.0, 39.8], [16.2, 36.2], [7.5, 38.4]]
+      ]
+    },
+    {
+      "name": "germany",
+      "file": "episodes/sugar/plates/zone_germany.png",
+      "color": "#AB6E5C",
+      "inlandFeather": 2.0,
+      "wobblePx": 10,
+      "opacity": 0.92,
+      "polygons": [
+        [[6.4, 53.8], [10.8, 54.8], [14.6, 53.6], [14.2, 49.4], [12.5, 47.2], [7.8, 47.4], [6.0, 50.8]]
+      ]
+    },
+    {
+      "name": "france",
+      "file": "episodes/sugar/plates/zone_france.png",
+      "color": "#AB6E5C",
+      "inlandFeather": 2.0,
+      "wobblePx": 10,
+      "opacity": 0.92,
+      "polygons": [
+        [[-5.2, 48.8], [2.2, 51.0], [7.5, 49.0], [7.0, 43.4], [-1.8, 43.2], [-4.8, 47.6]]
+      ]
+    },
+    {
+      "name": "britain",
+      "file": "episodes/sugar/plates/zone_britain.png",
+      "color": "#B36853",
+      "inlandFeather": 2.0,
+      "wobblePx": 8,
+      "opacity": 0.92,
+      "polygons": [
+        [[-11.2, 59.8], [2.2, 59.8], [2.2, 49.6], [-11.2, 49.6]]
+      ]
+    }
+  ]
+}

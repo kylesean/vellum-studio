@@ -1,0 +1,34 @@
+{
+  "id": "vellum-classic",
+  "name": "Vellum Classic (Medieval Ligne-Claire)",
+  "description": "Warm parchment paper (#EFE7D6), uniform espresso monoline ink (#1D1711), 5-color vintage book print fills, and classical serif typography.",
+  "fontTheme": "classic",
+  "palette": {
+    "paper": "#EFE7D6",
+    "paperWarm": "#E8DEC8",
+    "ink": "#1D1711",
+    "inkMuted": "#766654",
+    "accent": "#B53E24",
+    "secondary": "#2E4A62",
+    "ochre": "#D8AD6D",
+    "night": "#122546",
+    "nightInk": "#EFE6D2",
+    "nightAccent": "#5B7DB8"
+  },
+  "surface": {
+    "grain": 0.055,
+    "vignette": 0.03
+  },
+  "subtitleLayout": "en-zh",
+  "mapPreset": "economist_flat",
+  "artStyle": {
+    "imagePromptPrefix": "Minimalist medieval European ligne-claire editorial illustration: uniform bold espresso-brown monoline ink outlines (#21170E), flat 4-color vintage book-print fills (terracotta #B53E24, slate-navy #2E4A62, golden ochre #D8AD6D, warm ivory #FAF4E6), zero gradients, zero drop shadows, zero cross-hatching, zero text, pure solid #FFFFFF background for cutouts.",
+    "videoPromptPrefix": "Static locked camera on a 100% pure solid white background, minimalist 2D medieval ligne-claire flat book illustration animation looping smoothly in place with crisp monoline espresso-brown ink outlines and flat vintage fills.",
+    "vectorizeDefault": "vtracer",
+    "spriteFps": 12
+  },
+  "rules": {
+    "forbidCodeDrawnCharacters": true,
+    "maxDarkCurtainRatio": 0.25
+  }
+}

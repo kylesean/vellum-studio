@@ -1,0 +1,44 @@
+{
+  "source": "senator_toga_raw_1796119706041.jpg",
+  "crop": null,
+  "size": [
+    896,
+    1200
+  ],
+  "upscale": 1,
+  "resample": null,
+  "palette": [
+    {
+      "colour": "#FFFFFF",
+      "area": 775191,
+      "rings": 2
+    },
+    {
+      "colour": "#F6EEE1",
+      "area": 139026,
+      "rings": 17
+    },
+    {
+      "colour": "#1E1811",
+      "area": 71699,
+      "rings": 62
+    },
+    {
+      "colour": "#D4AA70",
+      "area": 31674,
+      "rings": 22
+    },
+    {
+      "colour": "#A8391F",
+      "area": 27250,
+      "rings": 4
+    },
+    {
+      "colour": "#2C474B",
+      "area": 14819,
+      "rings": 8
+    }
+  ],
+  "svg": "senator_toga.svg",
+  "name": "senator_toga"
+}

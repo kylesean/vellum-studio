@@ -1,0 +1,234 @@
+{
+  "id": "candidate",
+  "fps": 60,
+  "voice": "en-US-AndrewNeural",
+  "voiceRate": "-6%",
+  "tailSec": 1.6,
+  "beats": [
+    {
+      "id": "b01_hook",
+      "pauseBefore": 0.12,
+      "en": "Why is someone running for office called a candidate?",
+      "zh": "为什么候选人被称为 candidate？"
+    },
+    {
+      "id": "b02_nothing",
+      "pauseBefore": 0.36,
+      "en": "It has nothing to do with votes,",
+      "zh": "这和选票毫无关系，"
+    },
+    {
+      "id": "b03_campaigns",
+      "pauseBefore": 0.24,
+      "en": "or campaigns.",
+      "zh": "也和竞选无关。"
+    },
+    {
+      "id": "b04_rome",
+      "pauseBefore": 0.52,
+      "en": "In ancient Rome, hopefuls bleached their togas bright white.",
+      "zh": "在古罗马，参选者会把长袍漂白得雪亮。"
+    },
+    {
+      "id": "b05_chalk",
+      "pauseBefore": 0.34,
+      "en": "Before speaking in the Forum, they rubbed them with powdered chalk.",
+      "cues": [
+        {
+          "en": "Before speaking in the Forum,",
+          "zh": "去广场演讲之前，"
+        },
+        {
+          "en": "they rubbed them with powdered chalk.",
+          "zh": "他们还会用白垩粉涂抹袍面。"
+        }
+      ]
+    },
+    {
+      "id": "b06_glow",
+      "pauseBefore": 0.3,
+      "en": "So they would literally glow in the crowd.",
+      "zh": "好让自己真正在人群中发光。"
+    },
+    {
+      "id": "b07_candidus",
+      "pauseBefore": 0.54,
+      "en": "The Latin word for dazzling white was candidus.",
+      "zh": "拉丁语中，耀眼洁白叫 candidus。"
+    },
+    {
+      "id": "b08_candidatus",
+      "pauseBefore": 0.36,
+      "en": "Someone clothed in white became a candidatus.",
+      "zh": "身穿白袍的人就被称为 candidatus。"
+    },
+    {
+      "id": "b09_split",
+      "pauseBefore": 0.54,
+      "en": "That single root split into two English cousins.",
+      "zh": "这一个词根分化出了两个英语同源词。"
+    },
+    {
+      "id": "b10_candid",
+      "pauseBefore": 0.34,
+      "en": "Candid means frank and unvarnished.",
+      "zh": "candid 指坦诚、不加粉饰。"
+    },
+    {
+      "id": "b11_candidate",
+      "pauseBefore": 0.32,
+      "en": "Candidate means someone seeking office.",
+      "zh": "candidate 则指竞选公职的人。"
+    },
+    {
+      "id": "b12_candle",
+      "pauseBefore": 0.38,
+      "en": "Even candle and incandescent share that same glowing root.",
+      "cues": [
+        {
+          "en": "Even candle and incandescent",
+          "zh": "连 candle 和“白炽”一词，"
+        },
+        {
+          "en": "share that same glowing root.",
+          "zh": "也共享同一个“发光”词根。"
+        }
+      ]
+    },
+    {
+      "id": "b13_europe",
+      "pauseBefore": 0.52,
+      "en": "Via French candidat, the word reached English in the 1600s.",
+      "zh": "经法语 candidat，17世纪进入英语。"
+    },
+    {
+      "id": "b14_close",
+      "pauseBefore": 0.56,
+      "en": "So every candidate still wears a ghost of Roman chalk.",
+      "zh": "每位候选人身上，仍留着罗马白垩的影子。"
+    }
+  ],
+  "sfx": [
+    {
+      "beatId": "b02_nothing",
+      "offsetSec": 1.05,
+      "kind": "drop",
+      "gain": 0.85
+    },
+    {
+      "beatId": "b04_rome",
+      "offsetSec": -0.18,
+      "kind": "whoosh",
+      "gain": 0.72
+    },
+    {
+      "beatId": "b04_rome",
+      "offsetSec": 0.75,
+      "kind": "card",
+      "gain": 0.75
+    },
+    {
+      "beatId": "b05_chalk",
+      "offsetSec": 0.65,
+      "kind": "pop",
+      "gain": 0.8
+    },
+    {
+      "beatId": "b05_chalk",
+      "offsetSec": 2.1,
+      "kind": "quill",
+      "gain": 0.85
+    },
+    {
+      "beatId": "b06_glow",
+      "offsetSec": 0.72,
+      "kind": "sparkle",
+      "gain": 0.85
+    },
+    {
+      "beatId": "b07_candidus",
+      "offsetSec": -0.18,
+      "kind": "whoosh",
+      "gain": 0.72
+    },
+    {
+      "beatId": "b07_candidus",
+      "offsetSec": 0.2,
+      "kind": "card",
+      "gain": 0.78
+    },
+    {
+      "beatId": "b08_candidatus",
+      "offsetSec": 1.35,
+      "kind": "tick",
+      "gain": 0.85
+    },
+    {
+      "beatId": "b09_split",
+      "offsetSec": -0.18,
+      "kind": "whoosh",
+      "gain": 0.72
+    },
+    {
+      "beatId": "b10_candid",
+      "offsetSec": -0.08,
+      "kind": "quill",
+      "gain": 0.75
+    },
+    {
+      "beatId": "b11_candidate",
+      "offsetSec": -0.08,
+      "kind": "quill",
+      "gain": 0.75
+    },
+    {
+      "beatId": "b12_candle",
+      "offsetSec": 0.25,
+      "kind": "pop",
+      "gain": 0.8
+    },
+    {
+      "beatId": "b12_candle",
+      "offsetSec": 0.45,
+      "kind": "sparkle",
+      "gain": 0.72
+    },
+    {
+      "beatId": "b13_europe",
+      "offsetSec": -0.18,
+      "kind": "whoosh",
+      "gain": 0.78
+    },
+    {
+      "beatId": "b13_europe",
+      "offsetSec": 0.6,
+      "kind": "quill",
+      "gain": 0.75
+    },
+    {
+      "beatId": "b13_europe",
+      "offsetSec": 2.65,
+      "kind": "tick",
+      "gain": 0.8
+    },
+    {
+      "beatId": "b14_close",
+      "offsetSec": -0.18,
+      "kind": "whoosh",
+      "gain": 0.72
+    },
+    {
+      "beatId": "b14_close",
+      "offsetSec": 0.8,
+      "kind": "drop",
+      "gain": 0.82
+    },
+    {
+      "beatId": "b14_close",
+      "anchor": "end",
+      "offsetSec": 0.14,
+      "kind": "chime",
+      "gain": 0.95
+    }
+  ]
+}

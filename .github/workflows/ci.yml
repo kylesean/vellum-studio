@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-ts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install ffmpeg & CJK serif font
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify Remotion & Zod versions
+        run: pnpm exec remotion versions
+      - name: TypeScript typecheck
+        run: pnpm typecheck
+      - name: Lint (no-floating-promises)
+        run: pnpm lint
+      - name: TypeScript CLI, Hardening, Geo-Compliance & Headless MCP tests
+        run: pnpm test:ts
+      - name: Render smoke test (sugar covers)
+        run: pnpm vellum covers sugar
+
+  verify-py:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ffmpeg & Python compiler dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          # Locked install: uv.lock is the single source of truth, so CI resolves
+          # exactly the versions contributors get locally.
+          pip install uv
+          uv sync --frozen --no-install-project
+      - name: Install world-atlas basemap data for map compiler tests
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Python media compiler & security tests
+        run: python -m unittest discover -s tests -v

@@ -1,0 +1,14 @@
+{
+  "archetype": "atlas_poster",
+  "eyebrow": "WORD JOURNEY · 1,500+ YEARS",
+  "heroWord": "sugar",
+  "zhTitle": "全世界喊的“糖”，\n原来是个*印度词*？",
+  "zhSubtitle": "从古印度甘蔗细砾，一路走遍欧亚的词源奇旅",
+  "etymologyChain": "śarkarā → sukkar → azúcar → sugar",
+  "heroImage": "episodes/sugar/props/arabian_camel.png",
+  "companionImage": "episodes/sugar/props/wooden_spoon.png",
+  "companionPosition": "top-right",
+  "backdropImage": "episodes/sugar/plates/eurasia_base.png",
+  "backdropOverlay": "episodes/sugar/plates/eurasia_coast.png",
+  "footerNote": "VELLUM STUDIO · WORD JOURNEY"
+}

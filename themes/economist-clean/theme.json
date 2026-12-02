@@ -1,0 +1,34 @@
+{
+  "id": "economist-clean",
+  "name": "Economist Clean (Modern Editorial Infographic)",
+  "description": "Crisp warm-white newsprint (#F8F6F1), deep graphite ink (#182026), editorial vermilion (#C8372D), and forest teal (#234E47) with borderless data-journalism styling.",
+  "fontTheme": "editorial",
+  "palette": {
+    "paper": "#F8F6F1",
+    "paperWarm": "#EAE6DC",
+    "ink": "#182026",
+    "inkMuted": "#626E78",
+    "accent": "#C8372D",
+    "secondary": "#234E47",
+    "ochre": "#C99A4E",
+    "night": "#132330",
+    "nightInk": "#F2EFE9",
+    "nightAccent": "#6EA2C4"
+  },
+  "surface": {
+    "grain": 0.03,
+    "vignette": 0.02
+  },
+  "subtitleLayout": "en-zh",
+  "mapPreset": "economist_flat",
+  "artStyle": {
+    "imagePromptPrefix": "Modern European editorial infographic spot illustration (The Economist / New Yorker print style): crisp dark graphite ink outlines (#182026), flat muted editorial print fills (vermilion #C8372D, forest teal #234E47, warm ochre #C99A4E, off-white #F8F6F1), zero gradients, zero 3D shading, zero text, pure solid #FFFFFF background for cutouts.",
+    "videoPromptPrefix": "Static locked camera on a 100% pure solid white background, clean modern flat 2D editorial illustration animation looping smoothly in place with crisp dark graphite outlines and flat print fills.",
+    "vectorizeDefault": "vtracer",
+    "spriteFps": 12
+  },
+  "rules": {
+    "forbidCodeDrawnCharacters": true,
+    "maxDarkCurtainRatio": 0.2
+  }
+}

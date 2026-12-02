@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vellum-studio.dev/schemas/map.schema.json",
+  "title": "Vellum Studio Borderless Editorial Map Specification",
+  "type": "object",
+  "required": ["bbox", "baseFile"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "width": { "type": "integer", "minimum": 256, "default": 1080 },
+    "height": { "type": "integer", "minimum": 256, "default": 1920 },
+    "source": {
+      "type": "string",
+      "description": "Optional custom GeoJSON or TopoJSON basemap relative path (defaults to world-atlas/land-50m.json; political *countries* sources are forbidden)"
+    },
+    "sourceObject": { "type": "string", "default": "land" },
+    "preserveIslands": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, preserves all original land islands during Mode D contour smoothing"
+    },
+    "bbox": {
+      "type": "object",
+      "required": ["lon0", "lon1", "lat0", "lat1"],
+      "additionalProperties": false,
+      "properties": {
+        "lon0": { "type": "number", "minimum": -180, "maximum": 180 },
+        "lon1": { "type": "number", "minimum": -180, "maximum": 180 },
+        "lat0": { "type": "number", "minimum": -85, "maximum": 85 },
+        "lat1": { "type": "number", "minimum": -85, "maximum": 85 }
+      }
+    },
+    "seaColor": { "type": "string", "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$", "default": "#F6EEE1" },
+    "landColor": { "type": "string", "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$", "default": "#DFCFAF" },
+    "coastSmooth": { "type": "number", "minimum": 0, "default": 0 },
+    "minIslandArea": { "type": "integer", "minimum": 0, "default": 140 },
+    "coastStroke": { "type": "string", "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" },
+    "coastWidth": { "type": "number", "minimum": 0.5, "default": 1.8 },
+    "coastOpacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.72 },
+    "baseFile": { "type": "string" },
+    "coastFile": { "type": "string" },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "file", "color", "polygons"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "file": { "type": "string" },
+          "color": { "type": "string", "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" },
+          "inlandFeather": { "type": "number", "minimum": 0, "default": 22 },
+          "wobblePx": { "type": "number", "minimum": 0, "default": 18 },
+          "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.94 },
+          "polygons": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "vellum-studio",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "description": "Vellum Studio — 9:16 2K 60fps editorial & picture-book visual-essay engine with unified CLI, 4:3/3:4 editorial cover generator, and headless MCP server.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kylesean/vellum-studio.git"
+  },
+  "homepage": "https://github.com/kylesean/vellum-studio#readme",
+  "bugs": {
+    "url": "https://github.com/kylesean/vellum-studio/issues"
+  },
+  "keywords": [
+    "remotion",
+    "video",
+    "visual-essay",
+    "editorial-illustration",
+    "ligne-claire",
+    "etymology",
+    "documentary",
+    "9:16",
+    "2k",
+    "60fps",
+    "typescript",
+    "cli",
+    "mcp",
+    "borderless-map"
+  ],
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "packageManager": "pnpm@10.5.2",
+  "scripts": {
+    "vellum": "node --import tsx bin/vellum.ts",
+    "mcp": "node --import tsx mcp/server.ts",
+    "studio": "remotion studio engine/src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:ts": "node --import tsx tests/cli_and_mcp_test.ts && node --import tsx tests/hardening_test.ts",
+    "test:py": "sh -c 'if [ -x .venv/bin/python ]; then exec .venv/bin/python -m unittest discover -s tests -v; else exec python3 -m unittest discover -s tests -v; fi'",
+    "test": "pnpm lint && pnpm test:ts && pnpm test:py"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.547",
+    "world-atlas": "^2.0.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.547",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.1",
+    "eslint": "10.16.0",
+    "tsx": "^4.19.2",
+    "typescript": "5.6.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

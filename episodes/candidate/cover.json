@@ -1,0 +1,11 @@
+{
+  "archetype": "book_folio",
+  "eyebrow": "WORD ORIGINS · ROME 100 BC",
+  "heroWord": "candidate",
+  "zhTitle": "为什么候选人叫\n“*发光的白袍*”？",
+  "zhSubtitle": "古罗马参选者上台前，为何往长袍抹白垩粉？",
+  "etymologyChain": "candidus → candidatus → candidate",
+  "heroImage": "episodes/candidate/props/roman_candidate_white.png",
+  "companionImage": "episodes/candidate/props/chalk_bowl_clean.png",
+  "footerNote": "VELLUM STUDIO · WORD ORIGINS"
+}

@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vellum-studio.dev/schemas/audio.schema.json",
+  "title": "Vellum Studio Audio & Timeline Specification",
+  "type": "object",
+  "required": [
+    "id",
+    "beats"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_]{0,48}$"
+    },
+    "fps": {
+      "type": "integer",
+      "enum": [
+        60
+      ],
+      "default": 60
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "ISO language code or 'auto'"
+    },
+    "voice": {
+      "type": "string",
+      "description": "Default TTS voice id"
+    },
+    "voiceRate": {
+      "type": "string",
+      "default": "-6%"
+    },
+    "tailSec": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 6,
+      "default": 1.6
+    },
+    "tts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "edge",
+            "openai",
+            "openai-compatible",
+            "gemini-tts",
+            "gemini",
+            "fish-audio",
+            "fish",
+            "local"
+          ]
+        },
+        "baseUrl": {
+          "type": "string",
+          "description": "HTTPS endpoint or local loopback http:// (set API keys via env vars, never in audio.json)"
+        },
+        "model": {
+          "type": "string"
+        },
+        "voice": {
+          "type": "string"
+        },
+        "rate": {
+          "type": "string"
+        },
+        "pitch": {
+          "type": "string"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 4.0
+        },
+        "dir": {
+          "type": "string",
+          "description": "Relative folder for local recordings inside the episode directory (default raw_audio/)"
+        },
+        "style": {
+          "type": "string",
+          "description": "Natural-language delivery direction for Gemini TTS (ignored by other providers)"
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "Provider API key override; prefer GEMINI_API_KEY / OPENAI_API_KEY env vars"
+        },
+        "atempo": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2.0,
+          "description": "Pitch-preserving time compression applied after synthesis (ffmpeg atempo)"
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Fish Audio voice/reference id"
+        }
+      }
+    },
+    "asr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "faster-whisper",
+            "openai-whisper",
+            "openai",
+            "groq",
+            "external",
+            "none",
+            "proportional"
+          ]
+        },
+        "baseUrl": {
+          "type": "string",
+          "description": "HTTPS endpoint or local loopback http:// (set API keys via env vars, never in audio.json)"
+        },
+        "model": {
+          "type": "string"
+        },
+        "device": {
+          "type": "string"
+        },
+        "computeType": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "Relative external word timestamps JSON path inside the episode directory"
+        }
+      }
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "en"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "zh"
+            ]
+          },
+          {
+            "required": [
+              "cues"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,39}$"
+          },
+          "pauseBefore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.25
+          },
+          "en": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zh": {
+            "type": "string"
+          },
+          "subEn": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "string"
+          },
+          "pitch": {
+            "type": "string"
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 4.0
+          },
+          "language": {
+            "type": "string"
+          },
+          "audioFile": {
+            "type": "string"
+          },
+          "cues": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "en",
+                "zh"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "zh": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "ttsProvider": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "openai",
+              "openai-compatible",
+              "gemini-tts",
+              "gemini",
+              "fish-audio",
+              "fish",
+              "local"
+            ],
+            "description": "Optional per-beat TTS provider override (e.g. top up two beats while a cloud quota is exhausted)"
+          },
+          "atempo": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 2.0,
+            "description": "Per-beat pitch-preserving time compression (overrides tts.atempo)"
+          }
+        }
+      }
+    },
+    "sfx": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "whoosh",
+              "tick",
+              "pop",
+              "drop",
+              "quill",
+              "card",
+              "sparkle",
+              "chime"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "description": "Optional bespoke episode SFX WAV/MP3 relative path"
+          },
+          "beatId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,39}$"
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "default": "start"
+          },
+          "offsetSec": {
+            "type": "number",
+            "default": 0
+          },
+          "atSec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "gain": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2.5,
+            "default": 1.0
+          }
+        }
+      }
+    }
+  }
+}
