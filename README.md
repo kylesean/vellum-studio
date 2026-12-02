@@ -22,18 +22,22 @@ It exists to decouple deterministic rendering, typography, cartography, audio ma
 The complete 47.6 s film, 1440×2560 @ 60 fps (downscaled to 480 px for the web):
 
 <p align="center">
-  <a href="./docs/showcase/sugar_full_480.mp4">
-    <img src="./docs/showcase/sugar_poster.jpg" width="330" alt="Play the sugar episode">
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4">
+    <img src="https://raw.githubusercontent.com/kylesean/vellum-studio/main/docs/showcase/sugar_poster.jpg" width="330" alt="Play the sugar episode">
   </a>
 </p>
 
 <p align="center">
-  <a href="./docs/showcase/sugar_full_480.mp4"><strong>▶ Click to play the full episode</strong></a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4"><strong>▶ Click to play the full episode</strong></a>
   &nbsp;·&nbsp;
-  <a href="./docs/showcase/sugar_full_480.webm">WebM</a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_2k_60fps.mp4">2K master (43 MB)</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/kylesean/vellum-studio/releases/tag/v0.1.0">All release assets</a>
 </p>
 
 <p align="center"><sub>Audio included. The 2K 60fps master is a build artifact — <code>pnpm vellum master sugar</code> reproduces it from the tracked seed media.</sub></p>
+
+> Both video files also live in [`docs/showcase/`](./docs/showcase/) for offline clones. The links above point at the release so GitHub serves them with the right content type.
 
 | Episode | Genre & Cover Archetype | 4:3 Horizontal (`1660×1242`) | 3:4 Portrait (`1242×1660`) |
 | :--- | :--- | :---: | :---: |
@@ -528,18 +532,22 @@ a full custom `Episode.tsx` with the Remotion motion kit available.
 完整 47.6 秒成片，1440×2560 @ 60fps（为网页播放缩至 480px）：
 
 <p align="center">
-  <a href="./docs/showcase/sugar_full_480.mp4">
-    <img src="./docs/showcase/sugar_poster.jpg" width="330" alt="点击播放 sugar 这一期">
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4">
+    <img src="https://raw.githubusercontent.com/kylesean/vellum-studio/main/docs/showcase/sugar_poster.jpg" width="330" alt="点击播放 sugar 这一期">
   </a>
 </p>
 
 <p align="center">
-  <a href="./docs/showcase/sugar_full_480.mp4"><strong>▶ 点击播放完整成片</strong></a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_full_480.mp4"><strong>▶ 点击播放完整成片</strong></a>
   &nbsp;·&nbsp;
-  <a href="./docs/showcase/sugar_full_480.webm">WebM 版</a>
+  <a href="https://github.com/kylesean/vellum-studio/releases/download/v0.1.0/sugar_2k_60fps.mp4">2K 母版（43 MB）</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/kylesean/vellum-studio/releases/tag/v0.1.0">全部发布附件</a>
 </p>
 
 <p align="center"><sub>含配音。2K 60fps 母版属于构建产物 —— <code>pnpm vellum master sugar</code> 可从已跟踪的种子素材复现。</sub></p>
+
+> 两个视频文件也保留在 [`docs/showcase/`](./docs/showcase/) 内，供离线克隆使用。上面的链接指向 release，以便 GitHub 以正确的 content type 提供。
 
 仓库内含两部完整的 60fps 参考片（`public/episodes/{candidate,sugar}/` 附编译好的种子素材）。用 `pnpm vellum preview <slug>` 可自行渲染。
 
