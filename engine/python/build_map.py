@@ -253,7 +253,7 @@ MAP_PRESETS: dict[str, dict] = {
         "coastVariation": 0.15,
         "waterlineRipples": True,
         "reliefContours": True,
-        "edgeFadePx": 36.0,
+        "edgeFadePx": 22.0,
     },
 }
 
@@ -455,7 +455,7 @@ def build_map(cfg: dict) -> None:
     # 3. Build each linguistic/cultural zone overlay clipped razor-sharp to land_mask
     for z_idx, z in enumerate(cfg.get("zones", [])):
         z_rgb = hex_to_rgb(z["color"])
-        inland_blur = float(z.get("inlandFeather", 22.0))
+        inland_blur = float(z.get("inlandFeather", 8.0))
         wobble = float(z.get("wobblePx", 18.0)) * ss
         z_mask_hi = Image.new("L", (W, H), 0)
         z_draw = ImageDraw.Draw(z_mask_hi)

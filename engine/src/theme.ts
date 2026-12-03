@@ -126,3 +126,18 @@ export const getThemeFonts = (theme: FontThemeName = 'classic'): ThemeFontSet =>
 
 export const fontCss = (f: FontSpec, size: number): string =>
   `${f.style} ${f.weight} ${size}px "${f.family}"`;
+
+/**
+ * Longhand font styles matching `fontCss`. Preferred in React components because
+ * updating the `font` shorthand in-place resets `line-height`, `font-variant-*`,
+ * and `font-kerning` when React omits unchanged keys from its DOM style patch.
+ */
+export const fontProps = (
+  f: FontSpec,
+  size: number,
+): { fontFamily: string; fontWeight: number; fontStyle: 'normal' | 'italic'; fontSize: number } => ({
+  fontFamily: `"${f.family}"`,
+  fontWeight: f.weight,
+  fontStyle: f.style,
+  fontSize: size,
+});

@@ -123,7 +123,7 @@ const ALLOWED_FLAGS_BY_CMD: Record<string, ReadonlySet<string>> = {
   covers: new Set([]),
   preview: new Set([]),
   inspect: new Set(['--overview', '--start', '--end', '--fps', '--crop', '--source']),
-  master: new Set(['--skip-audit', '--skip-preview-check']),
+  master: new Set(['--skip-audit', '--skip-preview-check', '--2k']),
 };
 
 function assertKnownFlags(cmd: string, args: string[]): void {
@@ -220,7 +220,9 @@ function cmdList(args: string[]): number {
 
       const outRoot = path.join(ROOT, 'outputs', slug);
       const previewPath = path.join(outRoot, 'preview', `${slug}_preview_540p30.mp4`);
-      const masterPath = path.join(outRoot, 'master', `${slug}_2k_60fps.mp4`);
+      const master1080 = path.join(outRoot, 'master', `${slug}_1080p_60fps.mp4`);
+      const master2k = path.join(outRoot, 'master', `${slug}_2k_60fps.mp4`);
+      const masterPath = fs.existsSync(master1080) ? master1080 : master2k;
       const covers = (['4x3', '3x4'] as const)
         .filter((a) => fs.existsSync(path.join(outRoot, 'master', `cover_${a}.jpg`)))
         .map((a) => `outputs/${slug}/master/cover_${a}.jpg`);
@@ -754,7 +756,8 @@ function cmdMaster(args: string[]): number {
 
   const outDir = outputPath(slug, 'master');
   fs.mkdirSync(outDir, { recursive: true });
-  const out = path.join(outDir, `${slug}_2k_60fps.mp4`);
+  const force2k = hasFlag(args, '--2k');
+  const out = path.join(outDir, force2k ? `${slug}_2k_60fps.mp4` : `${slug}_1080p_60fps.mp4`);
   const tmpOut = out.replace(/\.mp4$/, '.partial.mp4');
   const comp = `Vellum-${pascalCase(slug)}-9x16`;
   const concurrency = process.env.VELLUM_RENDER_CONCURRENCY || '8';
@@ -766,7 +769,9 @@ function cmdMaster(args: string[]): number {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vellum_master_'));
   const rawVid = path.join(tmpDir, 'master_raw.mp4');
   try {
-    console.log(`==> [vellum master] Rendering QHD/2K portrait (1440x2560)@60fps -> ${path.relative(ROOT, out)}`);
+    console.log(
+      `==> [vellum master] Rendering ${force2k ? 'QHD/2K (1440x2560)' : 'FHD (1080x1920)'}@60fps (PNG->BT.709 CRF14) -> ${path.relative(ROOT, out)}`,
+    );
     runChecked(
       pnpmBin(),
       [
@@ -776,10 +781,11 @@ function cmdMaster(args: string[]): number {
         'engine/src/index.ts',
         comp,
         rawVid,
-        '--scale=1.3333333333333333',
+        `--scale=${force2k ? '1.3333333333333333' : '1'}`,
+        '--image-format=png',
         '--codec=h264',
         '--color-space=bt709',
-        '--crf=16',
+        '--crf=14',
         '--x264-preset=slow',
         `--concurrency=${concurrency}`,
       ],

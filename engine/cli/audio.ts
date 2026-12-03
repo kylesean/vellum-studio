@@ -26,7 +26,23 @@ import {
 import { AudioConfigSchema, validateConfigStrict } from './schemas';
 
 const LOCAL_AUDIO_EXTS = ['.wav', '.mp3', '.m4a', '.flac', '.ogg'];
-const CORE_SFX_KINDS = new Set(['whoosh', 'tick', 'pop', 'drop', 'quill', 'card', 'sparkle', 'chime']);
+const CORE_SFX_KINDS = new Set([
+  'whoosh',
+  'tick',
+  'pop',
+  'drop',
+  'quill',
+  'card',
+  'sparkle',
+  'chime',
+  'snap',
+  'mend',
+  'stamp',
+  'page',
+  'scribble',
+  'brass',
+  'curtain',
+]);
 
 function resolveEpOrRootFile(epDir: string, rawPath: string, label: string): string {
   const epCand = resolveInside(epDir, rawPath, label);

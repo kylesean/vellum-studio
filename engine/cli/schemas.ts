@@ -57,13 +57,35 @@ const BeatSchema = z
   });
 
 const SfxSchema = z.strictObject({
-  kind: z.enum(['whoosh', 'tick', 'pop', 'drop', 'quill', 'card', 'sparkle', 'chime']).optional(),
+  kind: z
+    .enum([
+      'whoosh',
+      'tick',
+      'pop',
+      'drop',
+      'quill',
+      'card',
+      'sparkle',
+      'chime',
+      'snap',
+      'mend',
+      'stamp',
+      'page',
+      'scribble',
+      'brass',
+      'curtain',
+    ])
+    .optional(),
   file: z.string().min(1).optional(),
   beatId: z.string().regex(BEAT_ID_RE, 'SFX beatId must match ^[a-z0-9][a-z0-9_]{0,39}$').optional(),
   anchor: z.enum(['start', 'end']).optional(),
+  word: z.string().min(1).optional(),
+  occurrence: z.number().int().min(1).max(20).optional(),
   offsetSec: z.number().optional(),
   atSec: z.number().min(0).optional(),
   gain: z.number().min(0).max(2.5).optional(),
+  pan: z.number().min(-1).max(1).optional(),
+  pitchSemis: z.number().min(-6).max(6).optional(),
 });
 
 export function buildAudioSchema(allowScratchSlug = false) {
@@ -75,6 +97,8 @@ export function buildAudioSchema(allowScratchSlug = false) {
     voice: z.string().optional(),
     voiceRate: z.string().optional(),
     tailSec: z.number().min(0).max(6).optional(),
+    roomTone: z.boolean().optional(),
+    roomToneDb: z.number().min(-72).max(-36).optional(),
     silent: z.boolean().optional(),
     mode: z.enum(['narrated', 'visual', 'silent', 'sfx-only']).optional(),
     tts: z

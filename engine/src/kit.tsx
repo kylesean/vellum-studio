@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Img, Loop, OffthreadVideo, staticFile, useCurrentFrame } from 'remotion';
-import { C, type FontThemeName, fontCss, getThemeFonts, VELLUM_FPS } from './theme';
+import { C, type FontThemeName, fontProps, getThemeFonts, VELLUM_FPS } from './theme';
 import { FontThemeContext, useThemeFonts } from './fontContext';
 import { STYLE } from './style';
 import { useVellumFonts } from './fonts';
@@ -41,6 +41,20 @@ export {
   type EquationStage,
   type EquationToken,
 } from './editorial_diagrams';
+export {
+  AcousticRipple,
+  ActLayer,
+  CalloutPointer,
+  ChalkMotes,
+  DeskPaperSheen,
+  EditorialScrim,
+  InkHighlight,
+  LivingCutout,
+  ParallaxLayer,
+  sampleCamera,
+  TactileRule,
+  type VellumCamKey,
+} from './motion_kit';
 
 export { FontThemeContext, useThemeFonts } from './fontContext';
 
@@ -176,7 +190,7 @@ export const EditorialHeader: React.FC<{
           position: 'absolute',
           left: STYLE.layout.editorial.marginX,
           top: STYLE.layout.editorial.eyebrowY,
-          font: fontCss(TF.label, 23),
+          ...fontProps(TF.label, 23),
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
           color: eyebrowColor,
@@ -194,7 +208,7 @@ export const EditorialHeader: React.FC<{
             left: STYLE.layout.editorial.marginX,
             top: STYLE.layout.editorial.leadY,
             width: STYLE.layout.editorial.contentWidth,
-            font: fontCss(TF.caption, size),
+            ...fontProps(TF.caption, size),
             lineHeight: 1.24,
             color,
             whiteSpace: 'pre-line',
@@ -210,6 +224,55 @@ export const EditorialHeader: React.FC<{
         </div>
       ) : null}
     </>
+  );
+};
+
+/**
+ * Scheme A ultra-minimal archival eyebrow for bilingual episodes:
+ * ZERO top multi-line narration prose — single tracked micro-anchor at y=216px
+ * so 70%+ of the vertical frame stays open for hero artwork & kinetic motion.
+ */
+export const MinimalEyebrow: React.FC<{
+  text: string;
+  f: number;
+  at: number;
+  outAt?: number;
+  color?: string;
+  align?: 'center' | 'left';
+  y?: number;
+}> = ({
+  text,
+  f,
+  at,
+  outAt = Infinity,
+  color = C.labelDark,
+  align = 'center',
+  y = 216,
+}) => {
+  const TF = useThemeFonts();
+  const pIn = eased(f, at, at + 20, easeOutCubic);
+  const pOut = outAt === Infinity ? 1 : 1 - eased(f, outAt - 14, outAt, easeOutCubic);
+  const alpha = pIn * pOut;
+  if (alpha <= 0.005) return null;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: STYLE.layout.editorial.marginX,
+        right: STYLE.layout.editorial.marginX,
+        top: y,
+        textAlign: align,
+        ...fontProps(TF.label, 20),
+        letterSpacing: '0.24em',
+        textTransform: 'uppercase',
+        color,
+        opacity: alpha * 0.88,
+        transform: `translateY(${((1 - pIn) * 8).toFixed(1)}px)`,
+        pointerEvents: 'none',
+      }}
+    >
+      {text}
+    </div>
   );
 };
 
@@ -313,7 +376,7 @@ export const KineticLetters: React.FC<{
         display: 'flex',
         flexDirection: 'row',
         alignItems: 'baseline',
-        font: fontCss(TF.displayBold, size),
+        ...fontProps(TF.displayBold, size),
         lineHeight: 1.0,
         whiteSpace: 'pre',
       }}
@@ -416,7 +479,7 @@ export const ArchivalCard: React.FC<{
         <div style={{ marginBottom: 14 }}>
           <div
             style={{
-              font: fontCss(TF.label, isCallout ? 18 : 20),
+              ...fontProps(TF.label, isCallout ? 18 : 20),
               color: C.labelDark,
               letterSpacing: '0.13em',
               textTransform: 'uppercase',
@@ -437,7 +500,7 @@ export const ArchivalCard: React.FC<{
       {title ? (
         <div
           style={{
-            font: fontCss(TF.displayBold, isCallout ? 38 : 44),
+            ...fontProps(TF.displayBold, isCallout ? 38 : 44),
             color: C.redText,
             marginBottom: 6,
             lineHeight: 1.15,
@@ -452,7 +515,7 @@ export const ArchivalCard: React.FC<{
           <div
             key={idx}
             style={{
-              font: isCallout ? fontCss(TF.label, 18) : fontCss(TF.display, 38),
+              ...(isCallout ? fontProps(TF.label, 18) : fontProps(TF.display, 38)),
               color: isCallout ? C.labelDark : C.ink,
               letterSpacing: isCallout ? '0.08em' : undefined,
               textTransform: isCallout ? 'uppercase' : undefined,
@@ -483,12 +546,31 @@ export const DualSubtitleBar: React.FC<{
 }> = ({ cues, f, fps = VELLUM_FPS, tone = 'dark' }) => {
   const TF = useThemeFonts();
   const t = f / fps;
-  const active = cues.find((c) => t >= c.inSec && t < c.outSec);
-  if (!active) return null;
-  const fade = 0.14;
-  const op =
-    eased(t, active.inSec, active.inSec + fade, easeOutCubic) *
-    (1 - eased(t, active.outSec - fade, active.outSec, easeOutCubic));
+
+  // Partition consecutive cues cleanly at midpoint so zero overlaps can flash mid-fade.
+  const effBounds = cues.map((c, idx) => {
+    const prev = idx > 0 ? cues[idx - 1] : undefined;
+    const next = idx < cues.length - 1 ? cues[idx + 1] : undefined;
+    const effIn = prev && prev.outSec > c.inSec ? (prev.outSec + c.inSec) / 2 : c.inSec;
+    const effOut = next && c.outSec > next.inSec ? (c.outSec + next.inSec) / 2 : c.outSec;
+    return { effIn, effOut };
+  });
+
+  const activeIdx = effBounds.findIndex((b) => t >= b.effIn && t < b.effOut);
+  if (activeIdx < 0) return null;
+
+  const active = cues[activeIdx];
+  const { effIn, effOut } = effBounds[activeIdx];
+  const prevCue = activeIdx > 0 ? cues[activeIdx - 1] : undefined;
+  const nextCue = activeIdx < cues.length - 1 ? cues[activeIdx + 1] : undefined;
+  const gapPrev = prevCue ? effIn - effBounds[activeIdx - 1].effOut : 1.0;
+  const gapNext = nextCue ? effBounds[activeIdx + 1].effIn - effOut : 1.0;
+
+  const fadeIn = gapPrev <= 0.1 ? 0 : gapPrev <= 0.24 ? 0.045 : 0.1;
+  const fadeOut = gapNext <= 0.1 ? 0 : gapNext <= 0.24 ? 0.045 : 0.1;
+  const opIn = fadeIn > 0 ? eased(t, effIn, effIn + fadeIn, easeOutCubic) : 1;
+  const opOut = fadeOut > 0 ? 1 - eased(t, effOut - fadeOut, effOut, easeOutCubic) : 1;
+  const op = clamp01(opIn * opOut);
 
   // Fixed typography & locked row heights prevent ANY font-size jump or vertical jitter across cues!
   // Gently step down for long 47+ / 55+ char lines so 57-char cues never overflow the 984px container,
@@ -514,12 +596,13 @@ export const DualSubtitleBar: React.FC<{
     >
       {/* Locked 50px vertical slot so ZH line below NEVER shifts Y by even 1px between cues */}
       <div
+        key={activeIdx}
         style={{
           height: 50,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          font: fontCss(TF.caption, enSize),
+          ...fontProps(TF.caption, enSize),
           color: enColor,
           lineHeight: 1.0,
           letterSpacing: '0.005em',
@@ -598,7 +681,7 @@ export const MapPinLabel: React.FC<{
     >
       <div
         style={{
-          font: fontCss(TF.numeral, 17),
+          ...fontProps(TF.numeral, 17),
           letterSpacing: '0.22em',
           textTransform: 'uppercase',
           color: placeColor,
@@ -610,7 +693,7 @@ export const MapPinLabel: React.FC<{
       </div>
       <div
         style={{
-          font: fontCss(TF.displayBold, 36),
+          ...fontProps(TF.displayBold, 36),
           color: wordColor,
           lineHeight: 1.04,
           marginTop: 2,
@@ -641,7 +724,7 @@ export const WordReveal: React.FC<{
     <div
       style={{
         textAlign: align,
-        font: fontCss(TF.caption, size),
+        ...fontProps(TF.caption, size),
         color,
         lineHeight: 1.25,
         ...style,
@@ -806,7 +889,7 @@ export const LetterMorph: React.FC<{
             left: '50%',
             top: 0,
             transform: `translate(calc(-50% + ${currSlots[j].toFixed(1)}px), ${dy.toFixed(1)}px)`,
-            font: fontCss(TF.displayBold, currSize),
+            ...fontProps(TF.displayBold, currSize),
             color: currColor,
             opacity: clamp01(enterP * 1.4),
             textShadow,
@@ -846,7 +929,7 @@ export const LetterMorph: React.FC<{
             left: '50%',
             top: 0,
             transform: `translate(calc(-50% + ${(prevSlots[i] + dx).toFixed(1)}px), ${dy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${(1 - 0.14 * dropT).toFixed(3)})`,
-            font: fontCss(TF.displayBold, prevSize),
+            ...fontProps(TF.displayBold, prevSize),
             color: dropT > 0.08 ? C.redText : prevColor,
             opacity: dropOp,
             textShadow,
@@ -877,7 +960,7 @@ export const LetterMorph: React.FC<{
               left: '50%',
               top: 0,
               transform: `translate(calc(-50% + ${x.toFixed(1)}px), ${hopY.toFixed(1)}px) scale(${breath.toFixed(3)})`,
-              font: fontCss(TF.displayBold, Math.round(sizeNow)),
+              ...fontProps(TF.displayBold, Math.round(sizeNow)),
               color: p < 0.5 ? prevColor : currColor,
               textShadow,
               ...haloStroke,
@@ -903,7 +986,7 @@ export const LetterMorph: React.FC<{
               left: '50%',
               top: 0,
               transform: `translate(calc(-50% + ${currSlots[j].toFixed(1)}px), ${dy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`,
-              font: fontCss(TF.displayBold, currSize),
+              ...fontProps(TF.displayBold, currSize),
               color: currColor,
               opacity: clamp01(sp * 1.45),
               textShadow,
@@ -934,27 +1017,27 @@ export const LetterMorph: React.FC<{
       <div
         style={{
           textAlign: 'center',
-          font: fontCss(TF.numeral, 22),
+          ...fontProps(TF.numeral, 22),
           letterSpacing: '0.26em',
           textTransform: 'uppercase',
           color: '#3B2D20',
           opacity: langOp,
           textShadow,
-          marginBottom: 10,
+          marginBottom: 22,
         }}
       >
         {curr.lang}
       </div>
-      <div style={{ position: 'relative', height: Math.round(currSize * 1.25) }}>{glyphs}</div>
+      <div style={{ position: 'relative', height: Math.round(currSize * 1.28) }}>{glyphs}</div>
       {curr.subNote ? (
         <div
           style={{
             textAlign: 'center',
-            font: fontCss(TF.caption, 32),
+            ...fontProps(TF.caption, 32),
             color: C.redText,
             fontStyle: 'italic',
             opacity: langOp,
-            marginTop: 6,
+            marginTop: 14,
             textShadow,
           }}
         >
@@ -987,14 +1070,16 @@ export const AnimatedPlate: React.FC<{
   if (videoSrc) {
     const isAlphaWebm = videoSrc.toLowerCase().endsWith('.webm');
     return (
-      <Loop durationInFrames={loopFrames}>
-        <OffthreadVideo
-          src={staticFile(videoSrc)}
-          muted
-          transparent={isAlphaWebm}
-          style={mediaStyle}
-        />
-      </Loop>
+      <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+        <Loop durationInFrames={loopFrames}>
+          <OffthreadVideo
+            src={staticFile(videoSrc)}
+            muted
+            transparent={isAlphaWebm}
+            style={mediaStyle}
+          />
+        </Loop>
+      </div>
     );
   }
   if (imageSrc) {
@@ -1064,7 +1149,7 @@ export const GhostLeadStack: React.FC<{
           <div
             key={idx}
             style={{
-              font: fontCss(TF.caption, size),
+              ...fontProps(TF.caption, size),
               lineHeight: 1.26,
               color,
               opacity: alpha,
@@ -1130,7 +1215,7 @@ export const WordZoomStage: React.FC<{
     >
       <div
         style={{
-          font: fontCss(TF.displayBold, size),
+          ...fontProps(TF.displayBold, size),
           lineHeight: 1.0,
           color,
           transform: `scale(${sc.toFixed(4)})`,
@@ -1151,7 +1236,7 @@ export const WordZoomStage: React.FC<{
         <div
           style={{
             marginTop: Math.round(size * 0.32),
-            font: fontCss(TF.label, 19),
+            ...fontProps(TF.label, 19),
             letterSpacing: '0.18em',
             textTransform: 'uppercase',
             color: C.labelDark,
@@ -1227,26 +1312,26 @@ export const SplitComparison: React.FC<{
       >
         <div
           style={{
-            font: fontCss(TF.label, 20),
+            ...fontProps(TF.label, 20),
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
             color: C.labelDark,
-            marginBottom: 10,
+            marginBottom: 20,
           }}
         >
           {topLabel}
         </div>
         <div
           style={{
-            font: fontCss(TF.displayBold, 112),
+            ...fontProps(TF.displayBold, 112),
             color: accentTop ? C.redText : C.ink,
-            lineHeight: 1.0,
+            lineHeight: 1.08,
           }}
         >
           {topWord}
         </div>
         {topNote ? (
-          <div style={{ font: fontCss(TF.caption, 32), fontStyle: 'italic', color: C.labelDark, marginTop: 10 }}>
+          <div style={{ ...fontProps(TF.caption, 32), fontStyle: 'italic', color: C.labelDark, marginTop: 14 }}>
             {topNote}
           </div>
         ) : null}
@@ -1269,26 +1354,26 @@ export const SplitComparison: React.FC<{
       >
         <div
           style={{
-            font: fontCss(TF.label, 20),
+            ...fontProps(TF.label, 20),
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
             color: C.labelDark,
-            marginBottom: 10,
+            marginBottom: 20,
           }}
         >
           {bottomLabel}
         </div>
         <div
           style={{
-            font: fontCss(TF.displayBold, 112),
+            ...fontProps(TF.displayBold, 112),
             color: accentBottom ? C.redText : C.ink,
-            lineHeight: 1.0,
+            lineHeight: 1.08,
           }}
         >
           {bottomWord}
         </div>
         {bottomNote ? (
-          <div style={{ font: fontCss(TF.caption, 32), fontStyle: 'italic', color: C.labelDark, marginTop: 10 }}>
+          <div style={{ ...fontProps(TF.caption, 32), fontStyle: 'italic', color: C.labelDark, marginTop: 14 }}>
             {bottomNote}
           </div>
         ) : null}

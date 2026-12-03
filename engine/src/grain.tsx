@@ -26,7 +26,7 @@ export const Grain: React.FC<{ opacity?: number; boilFps?: number }> = ({
         opacity,
         backgroundImage: `url(${staticFile('textures/paper_grain_512.png')})`,
         backgroundRepeat: 'repeat',
-        backgroundSize: '360px 360px',
+        backgroundSize: '512px 512px',
       }}
     />
   );

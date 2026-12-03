@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useVideoConfig } from 'remotion';
-import { C, fontCss, VELLUM_HEIGHT, VELLUM_WIDTH } from './theme';
+import { C, fontProps, VELLUM_HEIGHT, VELLUM_WIDTH } from './theme';
 import { useThemeFonts } from './fontContext';
 import { INK_BLEED_FILTER, INK_SOFT_FILTER } from './grain';
 import { clamp01, easeInOutCubic, easeOutExpo, eased, lerp, SPRING, springAt } from './motion';
@@ -88,7 +88,15 @@ export const CameraRig: React.FC<{
   );
 };
 
-export type TransitionKind = 'fade' | 'whipLeft' | 'whipRight' | 'whipUp' | 'iris' | 'inkWipe' | 'brickWipe';
+export type TransitionKind =
+  | 'fade'
+  | 'whipLeft'
+  | 'whipRight'
+  | 'whipUp'
+  | 'iris'
+  | 'inkWipe'
+  | 'brickWipe'
+  | 'pageTurn';
 
 /** Cinema scene transition wrapper (replaces flat opacity crossfades with directional momentum). */
 export const MotionTransition: React.FC<{
@@ -117,11 +125,19 @@ export const MotionTransition: React.FC<{
   const pIn =
     from === 0
       ? 1
-      : eased(f, from, from + enterFrames, enter === 'brickWipe' ? easeInOutCubic : easeOutExpo);
+      : eased(
+          f,
+          from,
+          from + enterFrames,
+          enter === 'brickWipe' || enter === 'pageTurn' ? easeInOutCubic : easeOutExpo,
+        );
   const pOut = to >= totalFrames ? 0 : eased(f, to - exitFrames, to + 2, easeInOutCubic);
 
   let opacity = clamp01(
-    (enter === 'iris' || enter === 'inkWipe' || enter === 'brickWipe' ? Math.min(1, pIn * 3.5) : pIn) * (1 - pOut),
+    (enter === 'iris' || enter === 'inkWipe' || enter === 'brickWipe' || enter === 'pageTurn'
+      ? Math.min(1, pIn * 3.5)
+      : pIn) *
+      (1 - pOut),
   );
   if (from === 0) opacity = 1 - pOut;
   if (opacity <= 0.002) return null;
@@ -131,7 +147,7 @@ export const MotionTransition: React.FC<{
   let sc = 1;
   let blurPx = 0;
   let clipPath: string | undefined;
-  let brickSlashBar: React.ReactNode = null;
+  let overlayEffect: React.ReactNode = null;
 
   if (from > 0 && pIn < 0.999) {
     if (enter === 'whipLeft') {
@@ -156,7 +172,7 @@ export const MotionTransition: React.FC<{
       clipPath = `polygon(0% 0%, ${xTop.toFixed(1)}% 0%, ${xBot.toFixed(1)}% 100%, 0% 100%)`;
       const bTopL = Math.max(0, xTop - 8);
       const bBotL = Math.max(0, xBot - 8);
-      brickSlashBar = (
+      overlayEffect = (
         <div
           style={{
             position: 'absolute',
@@ -164,6 +180,23 @@ export const MotionTransition: React.FC<{
             backgroundColor: C.red,
             pointerEvents: 'none',
             clipPath: `polygon(${bTopL.toFixed(1)}% 0%, ${xTop.toFixed(1)}% 0%, ${xBot.toFixed(1)}% 100%, ${bBotL.toFixed(1)}% 100%)`,
+          }}
+        />
+      );
+    } else if (enter === 'pageTurn') {
+      const edgeX = lerp(104, -6, pIn);
+      clipPath = `polygon(${Math.max(0, edgeX).toFixed(1)}% 0%, 100% 0%, 100% 100%, ${Math.max(0, edgeX).toFixed(1)}% 100%)`;
+      overlayEffect = (
+        <div
+          style={{
+            position: 'absolute',
+            left: `${edgeX.toFixed(2)}%`,
+            top: 0,
+            bottom: 0,
+            width: 56,
+            background:
+              'linear-gradient(90deg, rgba(36,24,17,0.22) 0%, rgba(255,248,234,0.45) 45%, rgba(36,24,17,0.06) 100%)',
+            pointerEvents: 'none',
           }}
         />
       );
@@ -192,7 +225,7 @@ export const MotionTransition: React.FC<{
       }}
     >
       {children}
-      {brickSlashBar}
+      {overlayEffect}
     </AbsoluteFill>
   );
 };
@@ -828,7 +861,7 @@ export const GlyphIris: React.FC<{
                     y={baseSize * 0.34}
                     textAnchor="middle"
                     fill="black"
-                    style={{ font: fontCss(TF.display, baseSize), fontStyle: 'italic' }}
+                    style={{ ...fontProps(TF.display, baseSize), fontStyle: 'italic' }}
                   >
                     {glyph}
                   </text>
@@ -864,7 +897,7 @@ export const GlyphIris: React.FC<{
                   fill="none"
                   stroke={outlineColor}
                   strokeWidth={Math.max(0.4, 6 / Math.max(1, sc))}
-                  style={{ font: fontCss(TF.display, baseSize), fontStyle: 'italic' }}
+                  style={{ ...fontProps(TF.display, baseSize), fontStyle: 'italic' }}
                 >
                   {glyph}
                 </text>

@@ -27,6 +27,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -54,7 +55,25 @@ from _safety import (
 )
 
 LOCAL_AUDIO_EXTS = (".wav", ".mp3", ".m4a", ".flac", ".ogg")
-CORE_SFX_KINDS = frozenset({"whoosh", "tick", "pop", "drop", "quill", "card", "sparkle", "chime"})
+CORE_SFX_KINDS = frozenset(
+    {
+        "whoosh",
+        "tick",
+        "pop",
+        "drop",
+        "quill",
+        "card",
+        "sparkle",
+        "chime",
+        "snap",
+        "mend",
+        "stamp",
+        "page",
+        "scribble",
+        "brass",
+        "curtain",
+    }
+)
 
 
 def _resolve_ep_or_root_file(ep_dir: Path, raw_path: str, label: str) -> Path:
@@ -723,113 +742,256 @@ def resolve_asr_provider(cfg: dict, ep_dir: Path) -> ASRProvider:
     )
 
 
-# ======================== BUILT-IN 8-SOUND CORE FOLEY LIBRARY ========================
+# ======================== BUILT-IN ACOUSTIC BOOK & DESK FOLEY LIBRARY ========================
+
+
+def _stereo_room(mono: np.ndarray, sr: int = 48000, width: float = 0.22, seed: int = 42) -> np.ndarray:
+    """Give mono foley natural wood-desk body & subtle L/R early reflections (zero music)."""
+    n = len(mono)
+    tail = int(sr * 0.045)
+    L = np.zeros(n + tail, dtype=np.float32)
+    R = np.zeros(n + tail, dtype=np.float32)
+    L[:n] += mono
+    R[:n] += mono
+    d1, d2, d3 = int(sr * 0.011), int(sr * 0.019), int(sr * 0.029)
+    L[d1 : d1 + n] += mono * (0.14 * width)
+    R[d2 : d2 + n] += mono * (0.14 * width)
+    L[d3 : d3 + n] += mono * (0.06 * width)
+    R[d1 : d1 + n] += mono * (0.08 * width)
+    rng = np.random.default_rng(seed)
+    air = rng.standard_normal(n + tail).astype(np.float32) * (float(np.max(np.abs(mono))) * 0.006)
+    L += air * 0.5
+    R -= air * 0.5
+    return np.stack([L[:n], R[:n]], axis=1)
+
+
+def _bp_noise(n: int, sr: int, center_hz: float, bw_hz: float, rng: np.random.Generator) -> np.ndarray:
+    noise = rng.standard_normal(n)
+    spec = np.fft.rfft(noise)
+    freqs = np.fft.rfftfreq(n, 1.0 / sr)
+    bp = np.exp(-0.5 * ((freqs - center_hz) / max(40.0, bw_hz)) ** 2)
+    sig = np.fft.irfft(spec * bp, n=n)
+    sig /= np.max(np.abs(sig)) + 1e-8
+    return sig.astype(np.float32)
 
 
 def synth_micro_sfx(kind: str, out_wav: Path, sr: int = 48000) -> None:
-    """Built-in 8-sound Book & Desk Core Foley Library (48kHz stereo, procedural, zero copyright):
-      - 'whoosh' : soft filtered paper-turn / page-glide (0.36s, ~2.4kHz)
-      - 'tick'   : crisp muted letterpress / wooden click (0.07s, ~880Hz)
-      - 'pop'    : soft rounded tactile bubble/cork pop (0.095s, 250->550Hz)
-      - 'drop'   : light weighted wooden thud for falling glyphs/periods (0.15s, 318->108Hz)
-      - 'quill'  : delicate dry pen/chalk scratch on parchment (0.30s, ~4.2kHz)
-      - 'card'   : crisp archival cardstock slide-and-settle (0.19s)
-      - 'sparkle': airy warm major-fifth harmonic shimmer for glow/reveal beats (0.62s)
-      - 'chime'  : warm felt-piano / harp D4 note (293.66 Hz, 1.35s decay)
-    """
-    rng = np.random.default_rng(42)
-    if kind == "whoosh":
-        dur = 0.36
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        noise = rng.standard_normal(n)
-        spec = np.fft.rfft(noise)
-        freqs = np.fft.rfftfreq(n, 1.0 / sr)
-        bp = np.exp(-0.5 * ((freqs - 2400.0) / 1100.0) ** 2)
-        sig = np.fft.irfft(spec * bp, n=n)
-        sig /= np.max(np.abs(sig)) + 1e-8
-        env = np.sin(np.pi * (t / dur)) ** 1.6 * np.exp(-1.2 * t / dur)
-        mono = (sig * env * 0.14).astype(np.float32)
-    elif kind == "tick":
-        dur = 0.07
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        tone = 0.7 * np.sin(2 * np.pi * 880.0 * t) + 0.3 * np.sin(2 * np.pi * 1760.0 * t)
-        click = rng.standard_normal(n) * 0.15
-        env = np.exp(-t / 0.011) * (1.0 - np.exp(-t / 0.0012))
-        mono = ((tone + click) * env * 0.18).astype(np.float32)
-    elif kind == "pop":
-        dur = 0.095
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        f_inst = 250.0 + 300.0 * (1.0 - np.exp(-t / 0.025))
-        phase = 2 * np.pi * np.cumsum(f_inst) / sr
-        env = np.exp(-t / 0.022) * (1.0 - np.exp(-t / 0.003))
-        mono = (np.sin(phase) * env * 0.20).astype(np.float32)
-    elif kind == "drop":
-        dur = 0.15
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        f_inst = 108.0 + 210.0 * np.exp(-t / 0.022)
-        phase = 2 * np.pi * np.cumsum(f_inst) / sr
-        env = np.exp(-t / 0.036) * (1.0 - np.exp(-t / 0.002))
-        mono = (np.sin(phase) * env * 0.24).astype(np.float32)
-    elif kind == "quill":
-        dur = 0.30
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        noise = rng.standard_normal(n)
-        spec = np.fft.rfft(noise)
-        freqs = np.fft.rfftfreq(n, 1.0 / sr)
-        bp = np.exp(-0.5 * ((freqs - 4200.0) / 1400.0) ** 2)
-        sig = np.fft.irfft(spec * bp, n=n)
-        sig /= np.max(np.abs(sig)) + 1e-8
-        grain = 0.65 + 0.35 * np.sin(2 * np.pi * 42.0 * t)
-        env = np.sin(np.pi * (t / dur)) ** 1.2 * grain
-        mono = (sig * env * 0.11).astype(np.float32)
-    elif kind == "card":
-        dur = 0.19
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        noise = rng.standard_normal(n)
-        spec = np.fft.rfft(noise)
-        freqs = np.fft.rfftfreq(n, 1.0 / sr)
-        bp = np.exp(-0.5 * ((freqs - 1700.0) / 900.0) ** 2)
-        slide = np.fft.irfft(spec * bp, n=n)
-        slide /= np.max(np.abs(slide)) + 1e-8
-        slide_env = np.sin(np.pi * np.clip(t / 0.14, 0, 1)) ** 1.4
-        thump = np.sin(2 * np.pi * 155.0 * t) * np.exp(-np.maximum(0, t - 0.08) / 0.022) * (t >= 0.08)
-        mono = ((slide * slide_env * 0.11) + (thump * 0.16)).astype(np.float32)
-    elif kind == "sparkle":
-        dur = 0.62
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        tone = (
-            0.55 * np.sin(2 * np.pi * 880.0 * t) * np.exp(-t / 0.22)
-            + 0.45 * np.sin(2 * np.pi * 1318.5 * t) * np.exp(-np.maximum(0, t - 0.05) / 0.20) * (t >= 0.05)
-        )
-        attack = 1.0 - np.exp(-t / 0.025)
-        mono = (tone * attack * 0.11).astype(np.float32)
-    elif kind == "chime":  # warm felt-piano / harp D4 (293.66 Hz)
-        dur = 1.35
-        n = int(sr * dur)
-        t = np.linspace(0.0, dur, n, endpoint=False)
-        f0 = 293.66
-        tone = (
-            1.00 * np.sin(2 * np.pi * f0 * t) * np.exp(-t / 0.42)
-            + 0.32 * np.sin(2 * np.pi * (2 * f0) * t) * np.exp(-t / 0.24)
-            + 0.10 * np.sin(2 * np.pi * (3 * f0) * t) * np.exp(-t / 0.14)
-        )
-        attack = 1.0 - np.exp(-t / 0.012)
-        mono = (tone * attack * 0.22).astype(np.float32)
-    else:
+    """Built-in Book & Desk Core + Extended Foley Library (48kHz stereo, procedural, zero music)."""
+    if kind not in CORE_SFX_KINDS:
         raise ValueError(f"Unknown core SFX kind {kind!r} (expected one of: {', '.join(sorted(CORE_SFX_KINDS))})")
+    rng = np.random.default_rng(abs(hash(kind)) % (2**31 - 1) or 42)
 
-    stereo = np.stack([mono, mono], axis=1)
+    if kind == "whoosh":
+        dur = 0.44
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        body = _bp_noise(n, sr, 950.0, 520.0, rng)
+        air = _bp_noise(n, sr, 2600.0, 1100.0, rng)
+        env = (np.sin(np.pi * (t / dur)) ** 1.45) * np.exp(-0.9 * t / dur)
+        mono = ((body * 0.65 + air * 0.45) * env * 0.17).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.55, seed=101)
+        pan_curve = np.linspace(0.85, 1.15, n, dtype=np.float32)
+        stereo[:, 0] *= 2.0 - pan_curve
+        stereo[:, 1] *= pan_curve
+    elif kind == "tick":
+        dur = 0.09
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        wood = 0.68 * np.sin(2 * np.pi * 390.0 * t) * np.exp(-t / 0.011) + 0.35 * np.sin(2 * np.pi * 920.0 * t) * np.exp(-t / 0.008)
+        crisp = _bp_noise(n, sr, 2400.0, 950.0, rng) * 0.48 * np.exp(-t / 0.006)
+        env = 1.0 - np.exp(-t / 0.0009)
+        mono = ((wood + crisp) * env * 0.22).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.35, seed=102)
+    elif kind == "pop":
+        dur = 0.12
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        f_inst = 210.0 + 340.0 * (1.0 - np.exp(-t / 0.018))
+        phase = 2 * np.pi * np.cumsum(f_inst) / sr
+        wood = 0.25 * np.sin(2 * np.pi * 165.0 * t) * np.exp(-t / 0.025)
+        air = _bp_noise(n, sr, 1800.0, 700.0, rng) * 0.18 * np.exp(-t / 0.012)
+        env = np.exp(-t / 0.024) * (1.0 - np.exp(-t / 0.0022))
+        mono = ((np.sin(phase) * env + wood + air) * 0.21).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.30, seed=103)
+    elif kind == "drop":
+        dur = 0.20
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        f_inst = 94.0 + 195.0 * np.exp(-t / 0.018)
+        phase = 2 * np.pi * np.cumsum(f_inst) / sr
+        impact = np.exp(-t / 0.036) * (1.0 - np.exp(-t / 0.0015))
+        wood_tap = _bp_noise(n, sr, 820.0, 380.0, rng) * 0.36 * np.exp(-t / 0.011)
+        t2 = np.maximum(0.0, t - 0.048)
+        bounce = (t >= 0.048) * 0.22 * np.sin(2 * np.pi * 142.0 * t2) * np.exp(-t2 / 0.018)
+        mono = ((np.sin(phase) * impact + wood_tap + bounce) * 0.26).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.40, seed=104)
+    elif kind == "quill":
+        dur = 0.38
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        fibers = _bp_noise(n, sr, 3400.0, 1450.0, rng) * 0.72 + _bp_noise(n, sr, 1450.0, 620.0, rng) * 0.35
+        stroke1 = np.exp(-0.5 * ((t - 0.10) / 0.055) ** 2) * (0.7 + 0.3 * np.sin(2 * np.pi * 55.0 * t))
+        stroke2 = np.exp(-0.5 * ((t - 0.25) / 0.062) ** 2) * (0.65 + 0.35 * np.cos(2 * np.pi * 48.0 * t))
+        lift = (t >= 0.31) * _bp_noise(n, sr, 2200.0, 700.0, rng) * 0.18 * np.exp(-np.maximum(0.0, t - 0.31) / 0.015)
+        mono = ((fibers * (stroke1 + 0.78 * stroke2) + lift) * 0.14).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.45, seed=105)
+    elif kind == "card":
+        dur = 0.24
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        slide = _bp_noise(n, sr, 1650.0, 880.0, rng)
+        slide_env = np.sin(np.pi * np.clip(t / 0.16, 0, 1)) ** 1.35
+        snap_t = np.maximum(0.0, t - 0.10)
+        seat_thump = (t >= 0.10) * (
+            0.55 * np.sin(2 * np.pi * 145.0 * snap_t) * np.exp(-snap_t / 0.022)
+            + 0.45 * _bp_noise(n, sr, 1100.0, 420.0, rng) * np.exp(-snap_t / 0.014)
+        )
+        mono = ((slide * slide_env * 0.13) + (seat_thump * 0.17)).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.42, seed=106)
+    elif kind == "sparkle":
+        dur = 0.76
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        t_a = np.maximum(0.0, t - 0.045)
+        t_e = np.maximum(0.0, t - 0.095)
+        tone = (
+            0.46 * np.sin(2 * np.pi * 587.33 * t) * np.exp(-t / 0.28)
+            + 0.40 * (t >= 0.045) * np.sin(2 * np.pi * 880.0 * t_a) * np.exp(-t_a / 0.26)
+            + 0.28 * (t >= 0.095) * np.sin(2 * np.pi * 1318.5 * t_e) * np.exp(-t_e / 0.24)
+        )
+        attack = 1.0 - np.exp(-t / 0.018)
+        shimmer = _bp_noise(n, sr, 4600.0, 1200.0, rng) * 0.03 * np.exp(-t / 0.14)
+        mono = ((tone * attack + shimmer) * 0.15).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.65, seed=107)
+    elif kind == "chime":
+        dur = 1.50
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        hammer = _bp_noise(n, sr, 480.0, 220.0, rng) * 0.22 * np.exp(-t / 0.016)
+        tone = (
+            0.78 * np.sin(2 * np.pi * 293.66 * t) * np.exp(-t / 0.56)
+            + 0.36 * np.sin(2 * np.pi * 440.0 * t) * np.exp(-t / 0.42)
+            + 0.18 * np.sin(2 * np.pi * 587.33 * t) * np.exp(-t / 0.28)
+            + 0.08 * np.sin(2 * np.pi * 739.99 * t) * np.exp(-t / 0.20)
+        )
+        attack = 1.0 - np.exp(-t / 0.010)
+        mono = ((tone * attack + hammer) * 0.22).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.68, seed=108)
+    elif kind == "snap":
+        dur = 0.16
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        t2 = np.maximum(0.0, t - 0.018)
+        c1 = _bp_noise(n, sr, 2600.0, 1100.0, rng) * np.exp(-t / 0.008)
+        c2 = (t >= 0.018) * _bp_noise(n, sr, 1850.0, 820.0, rng) * 0.65 * np.exp(-t2 / 0.012)
+        wood = 0.45 * np.sin(2 * np.pi * 310.0 * t) * np.exp(-t / 0.018)
+        mono = ((c1 * 0.6 + c2 * 0.5 + wood) * 0.24).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.52, seed=109)
+    elif kind == "mend":
+        dur = 0.26
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        click_t = np.maximum(0.0, t - 0.045)
+        slide = _bp_noise(n, sr, 1200.0, 500.0, rng) * np.exp(-0.5 * ((t - 0.03) / 0.025) ** 2) * 0.35
+        lock = (t >= 0.045) * (
+            0.75 * np.sin(2 * np.pi * 240.0 * click_t) * np.exp(-click_t / 0.042)
+            + 0.32 * np.sin(2 * np.pi * 480.0 * click_t) * np.exp(-click_t / 0.022)
+            + 0.28 * _bp_noise(n, sr, 1900.0, 650.0, rng) * np.exp(-click_t / 0.010)
+        )
+        mono = ((slide + lock) * 0.23).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.45, seed=110)
+    elif kind == "stamp":
+        dur = 0.28
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        thump = np.sin(2 * np.pi * (68.0 + 115.0 * np.exp(-t / 0.016)) * t) * np.exp(-t / 0.042)
+        ink_smack = _bp_noise(n, sr, 950.0, 480.0, rng) * 0.42 * np.exp(-t / 0.014)
+        t_rel = np.maximum(0.0, t - 0.085)
+        release = (t >= 0.085) * _bp_noise(n, sr, 2400.0, 820.0, rng) * 0.25 * np.exp(-t_rel / 0.022)
+        mono = ((thump + ink_smack + release) * 0.27).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.38, seed=111)
+    elif kind == "page":
+        dur = 0.46
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        flick = _bp_noise(n, sr, 2900.0, 1000.0, rng) * np.exp(-0.5 * ((t - 0.07) / 0.035) ** 2) * 0.45
+        turn = _bp_noise(n, sr, 1300.0, 650.0, rng) * np.exp(-0.5 * ((t - 0.20) / 0.085) ** 2) * 0.75
+        settle = _bp_noise(n, sr, 620.0, 300.0, rng) * np.exp(-0.5 * ((t - 0.34) / 0.045) ** 2) * 0.40
+        mono = ((flick + turn + settle) * 0.19).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.58, seed=112)
+    elif kind == "scribble":
+        dur = 0.56
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        tex = _bp_noise(n, sr, 3200.0, 1350.0, rng) * 0.72 + _bp_noise(n, sr, 1500.0, 600.0, rng) * 0.38
+        env = (
+            0.85 * np.exp(-0.5 * ((t - 0.09) / 0.045) ** 2)
+            + 1.00 * np.exp(-0.5 * ((t - 0.25) / 0.055) ** 2)
+            + 0.75 * np.exp(-0.5 * ((t - 0.42) / 0.048) ** 2)
+        ) * (0.72 + 0.28 * np.sin(2 * np.pi * 52.0 * t))
+        mono = (tex * env * 0.14).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.45, seed=113)
+    elif kind == "brass":
+        dur = 0.58
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        pivot = _bp_noise(n, sr, 2800.0, 900.0, rng) * 0.25 * np.exp(-t / 0.010)
+        bell = (
+            0.62 * np.sin(2 * np.pi * 784.0 * t) * np.exp(-t / 0.22)
+            + 0.38 * np.sin(2 * np.pi * 1568.0 * t) * np.exp(-t / 0.14)
+            + 0.22 * np.sin(2 * np.pi * 2349.0 * t) * np.exp(-t / 0.09)
+        ) * (1.0 - np.exp(-t / 0.005))
+        mono = ((bell + pivot) * 0.18).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.55, seed=114)
+    else:  # curtain
+        dur = 0.52
+        n = int(sr * dur)
+        t = np.linspace(0.0, dur, n, endpoint=False)
+        cloth = _bp_noise(n, sr, 520.0, 320.0, rng) * 0.8 + _bp_noise(n, sr, 1350.0, 620.0, rng) * 0.42
+        env = np.sin(np.pi * (t / dur)) ** 1.3 * np.exp(-0.75 * t / dur)
+        thud_t = np.maximum(0.0, t - 0.34)
+        drop_end = (t >= 0.34) * 0.28 * np.sin(2 * np.pi * 88.0 * thud_t) * np.exp(-thud_t / 0.032)
+        mono = ((cloth * env + drop_end) * 0.20).astype(np.float32)
+        stereo = _stereo_room(mono, sr, width=0.60, seed=115)
+
     wavfile.write(str(out_wav), sr, np.clip(stereo * 32767.0, -32767, 32767).astype(np.int16))
 
 
+def _append_beat_cues(b: dict, text: str, t0: float, t1: float, b_words: list[dict], subtitles: list[dict]) -> None:
+    """Emit subtitle cue(s) aligned to Whisper word boundaries instead of blind equal splits."""
+    raw_cues = b.get("cues")
+    if not raw_cues:
+        subtitles.append({"inSec": round(t0, 2), "outSec": round(t1 + 0.14, 2), "en": b.get("subEn", text), "zh": b.get("zh", "")})
+        return
+    n = len(raw_cues)
+    counts = [max(1, len(re.findall(r"[A-Za-z0-9']+", str(c.get("en", ""))))) for c in raw_cues]
+    total_wc = max(1, sum(counts))
+    use_words = len(b_words) >= n
+    cur_t = t0
+    acc_w = 0
+    for ci, c in enumerate(raw_cues):
+        in_sec = round(cur_t, 2)
+        if ci == n - 1:
+            out_sec = round(t1 + 0.12, 2)
+        elif use_words:
+            acc_w += counts[ci]
+            split_idx = min(len(b_words) - 1, max(0, int(round((acc_w / total_wc) * len(b_words))) - 1))
+            nxt_idx = min(len(b_words) - 1, split_idx + 1)
+            boundary = (float(b_words[split_idx]["e"]) + float(b_words[nxt_idx]["s"])) / 2.0
+            boundary = max(cur_t + 0.35, min(t1 - 0.35 * (n - 1 - ci), boundary))
+            out_sec = round(boundary, 2)
+            cur_t = boundary
+        else:
+            boundary = cur_t + (t1 - t0) * (counts[ci] / total_wc)
+            out_sec = round(boundary, 2)
+            cur_t = boundary
+        subtitles.append({"inSec": in_sec, "outSec": max(round(in_sec + 0.25, 2), out_sec), "en": c["en"], "zh": c["zh"]})
+
+
 def validate_cues(subtitles: list[dict]) -> None:
+    for i in range(len(subtitles) - 1):
+        if float(subtitles[i]["outSec"]) > float(subtitles[i + 1]["inSec"]):
+            subtitles[i]["outSec"] = round(float(subtitles[i + 1]["inSec"]), 2)
     errs: list[str] = []
     for i, c in enumerate(subtitles):
         en = c["en"].strip()
@@ -1033,33 +1195,8 @@ def main() -> int:
                     "zh": b.get("zh", ""),
                 }
             )
-            if b.get("cues"):
-                n = len(b["cues"])
-                span = dur / n
-                for ci, c in enumerate(b["cues"]):
-                    subtitles.append(
-                        {
-                            "inSec": round(t0 + ci * span, 2),
-                            "outSec": round(t0 + (ci + 1) * span + (0.12 if ci == n - 1 else 0.0), 2),
-                            "en": c["en"],
-                            "zh": c["zh"],
-                        }
-                    )
-            else:
-                subtitles.append(
-                    {
-                        "inSec": round(t0, 2),
-                        "outSec": round(t1 + 0.14, 2),
-                        "en": b.get("subEn", text),
-                        "zh": b["zh"],
-                    }
-                )
+            _append_beat_cues(b, text, t0, t1, b_words, subtitles)
             cur = t1
-
-        # Prevent overlap when pauseBefore < 0.14s by clamping prior cue tail to the next cue's start
-        for i in range(len(subtitles) - 1):
-            if subtitles[i]["outSec"] > subtitles[i + 1]["inSec"]:
-                subtitles[i]["outSec"] = subtitles[i + 1]["inSec"]
 
         validate_cues(subtitles)
         total_sec = round(cur + tail_sec, 2)
@@ -1068,17 +1205,39 @@ def main() -> int:
         # Mix voice + built-in core foley (public/shared/sfx/ or custom sdef['file']) at -14 LUFS
         sfx_defs = cfg.get("sfx") or []
         beat_by_id = {br["id"]: br for br in beat_records}
-        sfx_clips: list[tuple[float, Path, float]] = []
+        sfx_clips: list[tuple[float, Path, float, float, float]] = []
         sfx_cache: dict[str, Path] = {}
+        kind_counts: dict[str, int] = {}
+        auto_semis_cycle = (0.0, 0.38, -0.32, 0.58, -0.45, 0.22)
+
+        def _word_sec(needle: str, br: dict | None, occurrence: int = 1) -> float | None:
+            clean = re.sub(r"[^a-z0-9]", "", str(needle).lower())
+            if not clean:
+                return None
+            pool = (
+                [w for w in all_words if br["start"] - 0.14 <= float(w["s"]) <= br["end"] + 0.14]
+                if br is not None
+                else all_words
+            )
+            for exact_only in (True, False):
+                seen = 0
+                for item in pool:
+                    tok = re.sub(r"[^a-z0-9]", "", str(item.get("w", "")).lower())
+                    if (tok == clean) if exact_only else (tok == clean or (len(clean) >= 3 and tok.startswith(clean))):
+                        seen += 1
+                        if seen == occurrence:
+                            return float(item["s"])
+            return None
+
         for sdef in sfx_defs:
             custom_file = sdef.get("file")
+            kind = str(sdef.get("kind", "tick"))
             if custom_file:
                 cand = _resolve_ep_or_root_file(ep_dir, str(custom_file), "sfx.file")
                 if not cand.exists():
                     raise FileNotFoundError(f"Custom SFX file not found: {custom_file}")
                 sfx_wav = cand
             else:
-                kind = str(sdef.get("kind", "tick"))
                 if kind not in CORE_SFX_KINDS:
                     raise ValueError(
                         f"Unknown SFX kind {kind!r} (expected one of: {', '.join(sorted(CORE_SFX_KINDS))})"
@@ -1092,19 +1251,42 @@ def main() -> int:
                         synth_micro_sfx(kind, p_wav)
                         sfx_cache[kind] = p_wav
                 sfx_wav = sfx_cache[kind]
-            if "atSec" in sdef and sdef["atSec"] is not None:
-                st = float(sdef["atSec"])
-            elif "beatId" in sdef and sdef["beatId"] is not None:
+            br = None
+            if sdef.get("beatId") is not None:
                 bid_ref = str(sdef["beatId"])
                 if bid_ref not in beat_by_id:
                     raise ValueError(f"SFX references unknown beatId {bid_ref!r}")
+                br = beat_by_id[bid_ref]
+            if "atSec" in sdef and sdef["atSec"] is not None:
+                st = float(sdef["atSec"])
+            elif sdef.get("word"):
+                wt = _word_sec(str(sdef["word"]), br, int(sdef.get("occurrence", 1)))
+                if wt is not None:
+                    st = max(0.0, wt + float(sdef.get("offsetSec", 0.0)))
+                elif br is not None:
+                    base_t = br["end" if sdef.get("anchor", "start") == "end" else "start"]
+                    st = max(0.0, float(base_t) + float(sdef.get("offsetSec", 0.0)))
+                else:
+                    raise ValueError("SFX word trigger could not resolve without beatId or matching word")
+            elif br is not None:
                 anchor = sdef.get("anchor", "start")
-                base_t = beat_by_id[bid_ref]["end" if anchor == "end" else "start"]
+                base_t = br["end" if anchor == "end" else "start"]
                 st = max(0.0, float(base_t) + float(sdef.get("offsetSec", 0.0)))
             else:
-                raise ValueError("SFX entry must specify either 'atSec' or 'beatId'")
-            sfx_clips.append((st, sfx_wav, float(sdef.get("gain", 1.0))))
+                raise ValueError("SFX entry must specify either 'atSec', 'word', or 'beatId'")
 
+            occ_idx = kind_counts.get(kind, 0)
+            kind_counts[kind] = occ_idx + 1
+            if "pitchSemis" in sdef and sdef["pitchSemis"] is not None:
+                semis = float(np.clip(float(sdef["pitchSemis"]), -6.0, 6.0))
+            elif kind in ("tick", "pop", "drop", "quill", "card", "snap", "scribble"):
+                semis = auto_semis_cycle[occ_idx % len(auto_semis_cycle)]
+            else:
+                semis = 0.0
+            pan = float(np.clip(float(sdef.get("pan", 0.0)), -1.0, 1.0))
+            sfx_clips.append((st, sfx_wav, float(sdef.get("gain", 1.0)), pan, semis))
+
+        use_room_tone = bool(clips) and cfg.get("roomTone", True) is not False
         if not clips and not sfx_clips:
             subprocess.run(
                 [
@@ -1115,7 +1297,16 @@ def main() -> int:
                 check=True,
             )
         else:
-            cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-t", f"{total_sec:.2f}", "-i", "anullsrc=r=48000:cl=stereo"]
+            if use_room_tone:
+                room_db = float(cfg.get("roomToneDb", -53.0))
+                base_src = (
+                    f"anoisesrc=color=pink:amplitude=0.04:r=48000:s=17,"
+                    f"highpass=f=110,lowpass=f=1500,pan=stereo|c0=c0|c1=c0,"
+                    f"volume={room_db:.1f}dB,afade=t=in:d=0.18,afade=t=out:st={max(0.0, total_sec - 0.35):.2f}:d=0.35"
+                )
+            else:
+                base_src = "anullsrc=r=48000:cl=stereo"
+            cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-t", f"{total_sec:.2f}", "-i", base_src]
             fc = []
             mix_ins = ["[0:a]"]
             in_idx = 1
@@ -1125,10 +1316,21 @@ def main() -> int:
                 fc.append(f"[{in_idx}:a]adelay={dms}|{dms}[v{in_idx}]")
                 mix_ins.append(f"[v{in_idx}]")
                 in_idx += 1
-            for t_sec, wav, gain in sfx_clips:
+            for t_sec, wav, gain, pan, semis in sfx_clips:
                 cmd += ["-i", str(wav)]
                 dms = int(round(t_sec * 1000))
-                fc.append(f"[{in_idx}:a]volume={gain:.3f},adelay={dms}|{dms}[s{in_idx}]")
+                chain = [f"[{in_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo"]
+                if abs(semis) > 0.02:
+                    ratio = 2.0 ** (semis / 12.0)
+                    sr_p = max(24000, min(96000, int(round(48000 * ratio))))
+                    chain.append(f"asetrate={sr_p},aresample=48000")
+                if abs(pan) > 0.01:
+                    ang = (pan + 1.0) * 0.25 * math.pi
+                    gl = math.cos(ang) * math.sqrt(2.0)
+                    gr = math.sin(ang) * math.sqrt(2.0)
+                    chain.append(f"pan=stereo|c0={gl:.4f}*c0|c1={gr:.4f}*c1")
+                chain.append(f"volume={gain:.3f},adelay={dms}|{dms}")
+                fc.append(",".join(chain) + f"[s{in_idx}]")
                 mix_ins.append(f"[s{in_idx}]")
                 in_idx += 1
             if clips:

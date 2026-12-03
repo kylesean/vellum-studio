@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -138,6 +139,10 @@ def quantize_vellum_print(
     idx_map = np.full(out.shape[:2], -1, dtype=np.int16)
     idx_map[fg] = nearest.astype(np.int16)
 
+    smoothed = ndi.median_filter(idx_map, size=3)
+    interior = (out[:, :, 3] >= 220) & (idx_map > 0) & (smoothed >= 0)
+    idx_map[interior] = smoothed[interior]
+
     if ink_thicken_px > 0:
         ink_mask = idx_map == 0
         dilated_ink = ndi.binary_dilation(ink_mask, iterations=int(ink_thicken_px)) & (out[:, :, 3] >= 128)
@@ -185,32 +190,154 @@ def cutout_white(
     return int(rgba.shape[1]), int(rgba.shape[0])
 
 
-def process_video_scene(src: Path, dst: Path) -> None:
-    """Normalize a full-bleed I2V video plate into a clean muted H.264 MP4 loop for Remotion."""
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
+def _resolve_neural_upscaler() -> tuple[str, Path] | None:
+    """Locate a CUDA/spandrel Python executable and RealESRGAN_x4plus_anime_6B model if installed."""
+    if os.environ.get("CUMIN_NO_NEURAL_UPSCALE") == "1" or os.environ.get("VELLUM_NO_NEURAL_UPSCALE") == "1":
+        return None
+    model_candidates = [
+        Path(p)
+        for p in (
+            os.environ.get("VELLUM_UPSCALE_MODEL"),
+            os.environ.get("CUMIN_UPSCALE_MODEL"),
+            "/home/kyle/data/llm/comfyui/models/upscale_models/RealESRGAN_x4plus_anime_6B.pth",
+            str(Path.home() / "ComfyUI/models/upscale_models/RealESRGAN_x4plus_anime_6B.pth"),
+        )
+        if p
+    ]
+    model_path = next((p for p in model_candidates if p.is_file() and p.stat().st_size > 1_000_000), None)
+    if model_path is None:
+        return None
+    py_candidates = [
+        p
+        for p in (
+            os.environ.get("VELLUM_UPSCALE_PYTHON"),
+            os.environ.get("CUMIN_UPSCALE_PYTHON"),
+            "/home/kyle/data/llm/comfyui/venv/bin/python",
+            str(Path.home() / "ComfyUI/venv/bin/python"),
+            sys.executable,
+        )
+        if p and Path(p).is_file()
+    ]
+    helper = Path(__file__).resolve().parent / "upscale_frames.py"
+    if not helper.is_file():
+        return None
+    for py in py_candidates:
+        probe = subprocess.run([py, "-c", "import torch, spandrel"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if probe.returncode == 0:
+            return py, model_path
+    return None
+
+
+def _probe_video_meta(src: Path) -> tuple[int, int, str]:
+    out = subprocess.check_output(
         [
-            "ffmpeg", "-y", "-v", "error", "-i", str(src),
-            "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16",
-            "-preset", "medium", "-movflags", "+faststart", str(dst),
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=width,height,r_frame_rate",
+            "-of", "csv=p=0", str(src),
         ],
-        check=True,
-    )
+        text=True,
+    ).strip()
+    parts = out.split(",")
+    return int(parts[0]), int(parts[1]), parts[2]
 
 
-def process_video_sprite(src: Path, dst: Path, thresh: int = 232, fps: int = 12) -> None:
-    """Convert a white-background I2V sprite clip into a cropped transparent VP9 (.webm) loop!"""
+def process_video_scene(src: Path, dst: Path, pingpong: bool = True, min_long_edge: int = 1920) -> None:
+    """Normalize a full-bleed I2V video plate into a crisp BT.709 H.264 MP4 loop for Remotion."""
     dst.parent.mkdir(parents=True, exist_ok=True)
+    enc_args = [
+        "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "13",
+        "-preset", "slow", "-colorspace", "bt709", "-color_primaries", "bt709",
+        "-color_trc", "bt709", "-movflags", "+faststart", str(dst),
+    ]
+    w, h, fps_str = _probe_video_meta(src)
+    upscaler = _resolve_neural_upscaler() if max(w, h) < min_long_edge else None
+    if upscaler is not None:
+        py_bin, model_path = upscaler
+        helper = Path(__file__).resolve().parent / "upscale_frames.py"
+        with tempfile.TemporaryDirectory(prefix="vellum_vscene_up_") as td:
+            tdp = Path(td)
+            raw_dir = tdp / "raw"
+            up_dir = tdp / "up"
+            raw_dir.mkdir()
+            up_dir.mkdir()
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), str(raw_dir / "f_%04d.png")], check=True)
+            subprocess.run(
+                [py_bin, str(helper), "--in-dir", str(raw_dir), "--out-dir", str(up_dir), "--model", str(model_path), "--target-long-edge", str(min_long_edge)],
+                check=True,
+            )
+            if pingpong:
+                filt = "[0:v]split=2[f][r];[r]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[rr];[f][rr]concat=n=2:v=1:a=0[out]"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-framerate", fps_str, "-i", str(up_dir / "f_%04d.png"), "-filter_complex", filt, "-map", "[out]", *enc_args],
+                    check=True,
+                )
+            else:
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-framerate", fps_str, "-i", str(up_dir / "f_%04d.png"), *enc_args],
+                    check=True,
+                )
+        return
+
+    up_filter = (
+        f"scale='if(lt(max(iw,ih),{min_long_edge}),trunc(iw*{min_long_edge}/max(iw,ih)/2)*2,iw)'"
+        f":'if(lt(max(iw,ih),{min_long_edge}),trunc(ih*{min_long_edge}/max(iw,ih)/2)*2,ih)':flags=lanczos,"
+        "hqdn3d=1.0:1.0:2.0:2.0,unsharp=5:5:0.75:3:3:0.0"
+    )
+    if pingpong:
+        filt = (
+            f"[0:v]{up_filter},split=2[f][r];"
+            "[r]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[rr];"
+            "[f][rr]concat=n=2:v=1:a=0[out]"
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-filter_complex", filt, "-map", "[out]", *enc_args],
+            check=True,
+        )
+    else:
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", up_filter, *enc_args],
+            check=True,
+        )
+
+
+def process_video_sprite(
+    src: Path,
+    dst: Path,
+    thresh: int = 232,
+    fps: int = 24,
+    min_long_edge: int = 960,
+) -> None:
+    """Convert a white-background I2V sprite clip into a crisp high-res 24fps transparent VP9 (.webm) loop!"""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    w, h, _ = _probe_video_meta(src)
+    upscaler = _resolve_neural_upscaler() if max(w, h) < min_long_edge else None
     with tempfile.TemporaryDirectory(prefix="vellum_vsprite_") as td:
         tdp = Path(td)
         in_dir = tdp / "in"
         out_dir = tdp / "out"
         in_dir.mkdir()
         out_dir.mkdir()
-        subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", f"fps={fps}", str(in_dir / "f_%04d.png")],
-            check=True,
-        )
+        if upscaler is not None:
+            py_bin, model_path = upscaler
+            helper = Path(__file__).resolve().parent / "upscale_frames.py"
+            raw_dir = tdp / "raw"
+            raw_dir.mkdir()
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", f"fps={fps}", str(raw_dir / "f_%04d.png")], check=True)
+            subprocess.run(
+                [py_bin, str(helper), "--in-dir", str(raw_dir), "--out-dir", str(in_dir), "--model", str(model_path), "--target-long-edge", str(min_long_edge)],
+                check=True,
+            )
+        else:
+            vf = (
+                f"fps={fps},"
+                f"scale='if(lt(max(iw,ih),{min_long_edge}),trunc(iw*{min_long_edge}/max(iw,ih)/2)*2,iw)'"
+                f":'if(lt(max(iw,ih),{min_long_edge}),trunc(ih*{min_long_edge}/max(iw,ih)/2)*2,ih)':flags=lanczos,"
+                "unsharp=5:5:0.65:3:3:0.0"
+            )
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", vf, str(in_dir / "f_%04d.png")],
+                check=True,
+            )
         frames = sorted(in_dir.glob("f_*.png"))
         if not frames:
             raise RuntimeError(f"No frames extracted from {src}")
@@ -252,8 +379,8 @@ def process_video_sprite(src: Path, dst: Path, thresh: int = 232, fps: int = 12)
             [
                 "ffmpeg", "-y", "-v", "error",
                 "-framerate", str(fps), "-i", str(out_dir / "f_%04d.png"),
-                "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "22",
-                "-auto-alt-ref", "0", str(dst),
+                "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "12",
+                "-deadline", "good", "-cpu-used", "2", "-auto-alt-ref", "0", str(dst),
             ],
             check=True,
         )
@@ -550,13 +677,13 @@ def process_assets(manifest_path: Path, force: bool = False) -> int:
             elif kind == "scene":
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 im = Image.open(raw_src).convert("RGB")
-                im.save(dst, quality=94)
+                im.save(dst, quality=96, subsampling=0)
                 print(f"  [SCENE ] {aid} -> public/{item['target']} ({im.width}x{im.height})")
             elif kind == "video_scene":
-                process_video_scene(raw_src, dst)
+                process_video_scene(raw_src, dst, pingpong=bool(item.get("pingpong", True)))
                 print(f"  [VSCENE] {aid} -> public/{item['target']}")
             elif kind == "video_sprite":
-                sprite_fps = int(item.get("fps", 12))
+                sprite_fps = int(item.get("fps", 24))
                 process_video_sprite(raw_src, dst, thresh=int(item.get("whiteThresh", 232)), fps=sprite_fps)
                 print(f"  [VSPRIT] {aid} -> public/{item['target']} (VP9 alpha @{sprite_fps}fps)")
         elif not dst.exists() and reusable and not is_vid:
