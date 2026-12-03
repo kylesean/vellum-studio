@@ -126,5 +126,3 @@ export const getThemeFonts = (theme: FontThemeName = 'classic'): ThemeFontSet =>
 
 export const fontCss = (f: FontSpec, size: number): string =>
   `${f.style} ${f.weight} ${size}px "${f.family}"`;
-
-export const STROKE = 9;

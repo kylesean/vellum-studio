@@ -1,6 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useVideoConfig } from 'remotion';
-import { C, VELLUM_HEIGHT, VELLUM_WIDTH } from './theme';
+import { C, fontCss, VELLUM_HEIGHT, VELLUM_WIDTH } from './theme';
+import { useThemeFonts } from './fontContext';
 import { INK_BLEED_FILTER, INK_SOFT_FILTER } from './grain';
 import { clamp01, easeInOutCubic, easeOutExpo, eased, lerp, SPRING, springAt } from './motion';
 
@@ -746,6 +747,181 @@ export const ParallaxGroundBand: React.FC<{
           </g>
         ))}
       </g>
+    </svg>
+  );
+};
+
+/**
+ * Typographic aperture portal transition.
+ * Zooms cleanly through an expanding glyph silhouette or custom SVG contour path
+ * (22% readable pause followed by cubic acceleration) so incoming scenes emerge
+ * directly out of a living letterform rather than a generic circular iris.
+ */
+export const GlyphIris: React.FC<{
+  f: number;
+  at: number;
+  duration?: number;
+  glyph?: string;
+  glyphPath?: string;
+  cx?: number;
+  cy?: number;
+  baseSize?: number;
+  startScale?: number;
+  endScale?: number;
+  veilColor?: string;
+  outlineColor?: string;
+  children?: React.ReactNode;
+}> = ({
+  f,
+  at,
+  duration = 52,
+  glyph = 'o',
+  glyphPath,
+  cx = VELLUM_WIDTH / 2,
+  cy = VELLUM_HEIGHT * 0.46,
+  baseSize = 240,
+  startScale = 0.85,
+  endScale = 44,
+  veilColor = C.navy,
+  outlineColor = C.red,
+  children,
+}) => {
+  const TF = useThemeFonts();
+  const maskId = React.useId().replace(/:/g, '_');
+
+  if (f < at - 1) return null;
+
+  const raw = clamp01((f - at) / Math.max(1, duration));
+  if (raw >= 0.998) {
+    return <AbsoluteFill>{children}</AbsoluteFill>;
+  }
+
+  const tunnelP = raw <= 0.22 ? 0 : easeInOutCubic((raw - 0.22) / 0.78);
+  const prePop = springAt(f, at, SPRING.editorial);
+  const sc = raw <= 0.22 ? lerp(0.7, startScale, prePop) : lerp(startScale, endScale, tunnelP * tunnelP);
+  const glyphOpacity = clamp01(prePop * 1.4);
+  const veilFade = raw > 0.86 ? 1 - clamp01((raw - 0.86) / 0.14) : 1;
+  const outlineOpacity = raw > 0.15 && raw < 0.72 ? Math.sin(clamp01((raw - 0.15) / 0.57) * Math.PI) * 0.85 : 0;
+
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill>{children}</AbsoluteFill>
+      {veilFade > 0.005 ? (
+        <svg
+          width={VELLUM_WIDTH}
+          height={VELLUM_HEIGHT}
+          viewBox={`0 0 ${VELLUM_WIDTH} ${VELLUM_HEIGHT}`}
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: veilFade }}
+        >
+          <defs>
+            <mask id={maskId}>
+              <rect x={0} y={0} width={VELLUM_WIDTH} height={VELLUM_HEIGHT} fill="white" />
+              <g
+                transform={`translate(${cx}, ${cy}) scale(${sc.toFixed(4)})`}
+                opacity={glyphOpacity}
+              >
+                {glyphPath ? (
+                  <path d={glyphPath} fill="black" />
+                ) : (
+                  <text
+                    x={0}
+                    y={baseSize * 0.34}
+                    textAnchor="middle"
+                    fill="black"
+                    style={{ font: fontCss(TF.display, baseSize), fontStyle: 'italic' }}
+                  >
+                    {glyph}
+                  </text>
+                )}
+              </g>
+            </mask>
+          </defs>
+          <rect
+            x={0}
+            y={0}
+            width={VELLUM_WIDTH}
+            height={VELLUM_HEIGHT}
+            fill={veilColor}
+            mask={`url(#${maskId})`}
+          />
+          {outlineOpacity > 0.01 ? (
+            <g
+              transform={`translate(${cx}, ${cy}) scale(${sc.toFixed(4)})`}
+              opacity={outlineOpacity}
+            >
+              {glyphPath ? (
+                <path
+                  d={glyphPath}
+                  fill="none"
+                  stroke={outlineColor}
+                  strokeWidth={Math.max(0.4, 6 / Math.max(1, sc))}
+                />
+              ) : (
+                <text
+                  x={0}
+                  y={baseSize * 0.34}
+                  textAnchor="middle"
+                  fill="none"
+                  stroke={outlineColor}
+                  strokeWidth={Math.max(0.4, 6 / Math.max(1, sc))}
+                  style={{ font: fontCss(TF.display, baseSize), fontStyle: 'italic' }}
+                >
+                  {glyph}
+                </text>
+              )}
+            </g>
+          ) : null}
+        </svg>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Subtle copperplate engraving line-hatching overlay for cartographic seas,
+ * relief plates, and archival diagrams.
+ */
+export const EngravedHatchOverlay: React.FC<{
+  spacing?: number;
+  angleDeg?: number;
+  strokeWidth?: number;
+  color?: string;
+  opacity?: number;
+  crossHatch?: boolean;
+  style?: React.CSSProperties;
+}> = ({
+  spacing = 12,
+  angleDeg = -35,
+  strokeWidth = 1.1,
+  color = C.ink,
+  opacity = 0.08,
+  crossHatch = false,
+  style,
+}) => {
+  const patId = React.useId().replace(/:/g, '_');
+  if (opacity <= 0.005) return null;
+  return (
+    <svg
+      width={VELLUM_WIDTH}
+      height={VELLUM_HEIGHT}
+      viewBox={`0 0 ${VELLUM_WIDTH} ${VELLUM_HEIGHT}`}
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity, ...style }}
+    >
+      <defs>
+        <pattern
+          id={patId}
+          width={spacing}
+          height={spacing}
+          patternUnits="userSpaceOnUse"
+          patternTransform={`rotate(${angleDeg})`}
+        >
+          <line x1={0} y1={0} x2={0} y2={spacing} stroke={color} strokeWidth={strokeWidth} />
+          {crossHatch ? (
+            <line x1={0} y1={0} x2={spacing} y2={0} stroke={color} strokeWidth={strokeWidth * 0.8} opacity={0.55} />
+          ) : null}
+        </pattern>
+      </defs>
+      <rect x={0} y={0} width={VELLUM_WIDTH} height={VELLUM_HEIGHT} fill={`url(#${patId})`} />
     </svg>
   );
 };

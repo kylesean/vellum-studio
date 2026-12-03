@@ -401,9 +401,22 @@ class LocalAudioTTSProvider:
         )
 
 
+class SilentTTSProvider:
+    """Zero-voice provider for silent or SFX-only typographic visual essays."""
+
+    name = "silent"
+
+    def synthesize(self, text: str, beat: dict, out_audio: Path) -> None:
+        return None
+
+
 def resolve_tts_provider(cfg: dict, ep_dir: Path) -> TTSProvider:
     tts_cfg = cfg.get("tts") or {}
+    if bool(cfg.get("silent")) or str(cfg.get("mode", "")).strip().lower() in ("visual", "silent", "sfx-only"):
+        return SilentTTSProvider()
     provider = str(tts_cfg.get("provider") or os.environ.get("VELLUM_TTS_PROVIDER") or "edge").strip().lower()
+    if provider in ("silent", "none", "visual"):
+        return SilentTTSProvider()
     if provider == "edge":
         return EdgeTTSProvider(
             voice=str(tts_cfg.get("voice", cfg.get("voice", "en-US-AndrewNeural"))),
@@ -463,7 +476,7 @@ def resolve_tts_provider(cfg: dict, ep_dir: Path) -> TTSProvider:
         return LocalAudioTTSProvider(ep_dir=ep_dir, raw_dir=raw_dir)
     raise ValueError(
         f"Unknown TTS provider {provider!r} "
-        "(expected: 'edge', 'openai', 'gemini-tts', 'fish-audio', 'local')"
+        "(expected: 'edge', 'openai', 'gemini-tts', 'fish-audio', 'local', 'silent')"
     )
 
 
@@ -885,6 +898,56 @@ def main() -> int:
         for idx, b in enumerate(beats, 1):
             bid = safe_beat_id(b.get("id", f"b{idx:02d}"))
             text = b["en"].strip()
+            is_silent_beat = tts.name == "silent" or bool(b.get("silent", False))
+            pause = float(b.get("pauseBefore", 0.0 if is_silent_beat else (0.12 if idx == 1 else 0.34)))
+            if pause > 1.25 and not is_silent_beat:
+                raise SystemExit(f"[vellum-audio] beat {idx} pauseBefore={pause}s > 1.25s (avoid dead air)")
+
+            if is_silent_beat:
+                word_count = max(1, len(text.split()))
+                dur = float(b.get("durationSec") or max(1.8, round(word_count * 0.42, 2)))
+                t0 = pause if idx == 1 else cur + pause
+                t1 = t0 + dur
+                if text:
+                    all_words.extend(align_beat_proportional(text, t0, dur, fps))
+                f0 = round_frame(t0, fps)
+                f1 = round_frame(t1, fps)
+                print(f"  [{bid}] {t0:5.2f}s -> {t1:5.2f}s (f {f0:4d}->{f1:4d}) [visual] | {text}")
+                beat_records.append(
+                    {
+                        "id": bid,
+                        "start": round(t0, 3),
+                        "end": round(t1, 3),
+                        "f0": f0,
+                        "f1": f1,
+                        "en": text,
+                        "zh": str(b.get("zh", "")),
+                    }
+                )
+                if b.get("cues"):
+                    n = len(b["cues"])
+                    span = dur / n
+                    for ci, c in enumerate(b["cues"]):
+                        subtitles.append(
+                            {
+                                "inSec": round(t0 + ci * span, 2),
+                                "outSec": round(t0 + (ci + 1) * span + (0.12 if ci == n - 1 else 0.0), 2),
+                                "en": c["en"],
+                                "zh": c["zh"],
+                            }
+                        )
+                elif b.get("zh"):
+                    subtitles.append(
+                        {
+                            "inSec": round(t0, 2),
+                            "outSec": round(t1 + 0.14, 2),
+                            "en": b.get("subEn", text),
+                            "zh": str(b["zh"]),
+                        }
+                    )
+                cur = t1
+                continue
+
             beat_tts = tts
             beat_provider = str(b.get("ttsProvider") or "").strip().lower()
             if beat_provider and beat_provider != tts.name:
@@ -1042,31 +1105,42 @@ def main() -> int:
                 raise ValueError("SFX entry must specify either 'atSec' or 'beatId'")
             sfx_clips.append((st, sfx_wav, float(sdef.get("gain", 1.0))))
 
-        cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-t", f"{total_sec:.2f}", "-i", "anullsrc=r=48000:cl=stereo"]
-        fc = []
-        mix_ins = ["[0:a]"]
-        in_idx = 1
-        for t_sec, wav in clips:
-            cmd += ["-i", str(wav)]
-            dms = int(round(t_sec * 1000))
-            fc.append(f"[{in_idx}:a]adelay={dms}|{dms}[v{in_idx}]")
-            mix_ins.append(f"[v{in_idx}]")
-            in_idx += 1
-        for t_sec, wav, gain in sfx_clips:
-            cmd += ["-i", str(wav)]
-            dms = int(round(t_sec * 1000))
-            fc.append(f"[{in_idx}:a]volume={gain:.3f},adelay={dms}|{dms}[s{in_idx}]")
-            mix_ins.append(f"[s{in_idx}]")
-            in_idx += 1
-        fc.append(
-            f"{''.join(mix_ins)}amix=inputs={len(mix_ins)}:duration=first:normalize=0,"
-            # `alimiter` limits SAMPLE peak; broadcast QC measures TRUE peak, which can
-            # sit 1-2 dB above it on dense material. -2.5 dB sample peak with a 1 ms
-            # attack keeps true peak at or below the -1.0 dBTP delivery ceiling.
-            f"loudnorm=I=-14.0:TP=-1.5:LRA=11,alimiter=limit=-2.5dB:attack=1:release=50:level=false[out]"
-        )
-        cmd += ["-filter_complex", ";".join(fc), "-map", "[out]", "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
-        subprocess.run(cmd, check=True)
+        if not clips and not sfx_clips:
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-t", f"{total_sec:.2f}",
+                    "-i", "anullsrc=r=48000:cl=stereo", "-ar", "48000", "-ac", "2",
+                    "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3),
+                ],
+                check=True,
+            )
+        else:
+            cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-t", f"{total_sec:.2f}", "-i", "anullsrc=r=48000:cl=stereo"]
+            fc = []
+            mix_ins = ["[0:a]"]
+            in_idx = 1
+            for t_sec, wav in clips:
+                cmd += ["-i", str(wav)]
+                dms = int(round(t_sec * 1000))
+                fc.append(f"[{in_idx}:a]adelay={dms}|{dms}[v{in_idx}]")
+                mix_ins.append(f"[v{in_idx}]")
+                in_idx += 1
+            for t_sec, wav, gain in sfx_clips:
+                cmd += ["-i", str(wav)]
+                dms = int(round(t_sec * 1000))
+                fc.append(f"[{in_idx}:a]volume={gain:.3f},adelay={dms}|{dms}[s{in_idx}]")
+                mix_ins.append(f"[s{in_idx}]")
+                in_idx += 1
+            if clips:
+                # `alimiter` limits SAMPLE peak; broadcast QC measures TRUE peak, which can
+                # sit 1-2 dB above it on dense material. -2.5 dB sample peak with a 1 ms
+                # attack keeps true peak at or below the -1.0 dBTP delivery ceiling.
+                post_fx = "loudnorm=I=-14.0:TP=-1.5:LRA=11,alimiter=limit=-2.5dB:attack=1:release=50:level=false"
+            else:
+                post_fx = "alimiter=limit=-1.5dB:attack=1:release=50:level=false"
+            fc.append(f"{''.join(mix_ins)}amix=inputs={len(mix_ins)}:duration=first:normalize=0,{post_fx}[out]")
+            cmd += ["-filter_complex", ";".join(fc), "-map", "[out]", "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)]
+            subprocess.run(cmd, check=True)
 
     ts_src = f"""/* AUTO-GENERATED by engine/python/build_audio.py — do not hand-edit. */
 import type {{ WordTimestamp }} from '../../engine/src/motion';

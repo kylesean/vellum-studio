@@ -354,8 +354,8 @@ server.resource('vellum-themes', 'vellum://themes', async (uri) => {
     },
     {
       type: 'diagram_stage',
-      required: ['beats', 'diagram (semantic_ladder|sundial|constellation|pronunciation_wave|tally_marks|thermometer)'],
-      optional: ['eyebrow', 'topCaption', 'dark', 'title', 'steps', 'hourIndex', 'tallyCount', 'stars', 'edges', 'gaugeLevel', 'gaugeInverted', 'gaugeMinLabel', 'gaugeMaxLabel', 'gaugeTicks'],
+      required: ['beats', 'diagram (semantic_ladder|sundial|constellation|pronunciation_wave|tally_marks|thermometer|equation)'],
+      optional: ['eyebrow', 'topCaption', 'dark', 'title', 'steps', 'hourIndex', 'tallyCount', 'stars', 'edges', 'gaugeLevel', 'gaugeInverted', 'gaugeMinLabel', 'gaugeMaxLabel', 'gaugeTicks', 'equationStages'],
     },
     {
       type: 'map_journey',
@@ -389,6 +389,7 @@ server.resource('vellum-themes', 'vellum://themes', async (uri) => {
             baseShotOptions: {
               camera: ['none', 'push_in', 'pull_out', 'pan_left', 'pan_right', 'pan_up', 'pan_down'],
               transition: ['fade', 'whipLeft', 'whipRight', 'whipUp', 'iris', 'inkWipe', 'brickWipe'],
+              irisGlyph: 'Optional 1-4 char typographic portal character for GlyphIris reveal',
               particles: ['none', 'dust', 'leaves', 'seaMist', 'sparks'],
               propMotion: ['none', 'float', 'sail', 'trot', 'pendulum', 'breathe'],
             },

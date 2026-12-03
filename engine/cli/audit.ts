@@ -31,6 +31,7 @@ export interface VideoMotionQc {
   blownFrames: number;
   darkRatio: number;
   maxStaticSec: number;
+  hardCuts: number;
 }
 
 export interface AuditResult {
@@ -100,6 +101,7 @@ export function measureMotionEnergy(videoPath: string): VideoMotionQc | null {
   let blackFrames = 0;
   let blownFrames = 0;
   let darkFrames = 0;
+  let hardCuts = 0;
   let prev: Buffer | null = null;
   for (let i = 0; i < frames; i++) {
     const cur = buf.subarray(i * frameBytes, (i + 1) * frameBytes);
@@ -115,6 +117,7 @@ export function measureMotionEnergy(videoPath: string): VideoMotionQc | null {
       for (let p = 0; p < frameBytes; p++) d += Math.abs(cur[p] - prev[p]);
       const meanDiff = d / frameBytes;
       diffSum += meanDiff;
+      if (meanDiff >= 28) hardCuts++;
       if (meanDiff < 0.35) {
         staticFrames++;
         curStaticRun++;
@@ -134,6 +137,7 @@ export function measureMotionEnergy(videoPath: string): VideoMotionQc | null {
     blownFrames,
     darkRatio: Number((darkFrames / Math.max(1, frames)).toFixed(3)),
     maxStaticSec: Number((maxStaticRun / 10).toFixed(1)),
+    hardCuts,
   };
 }
 
@@ -663,12 +667,17 @@ export function auditEpisode(slug: string, opts: AuditOptions = {}): AuditResult
     const motion = measureMotionEnergy(videoToCheck);
     if (motion) {
       videoQc = motion;
-      const { mean, staticRatio, frames, blackFrames, blownFrames, darkRatio, maxStaticSec } = motion;
+      const { mean, staticRatio, frames, blackFrames, blownFrames, darkRatio, maxStaticSec, hardCuts } = motion;
       if (blackFrames >= 2 || blackFrames / Math.max(1, frames) > 0.05) {
         errors.push(`Video QC: detected ${blackFrames}/${frames} black frames in ${path.relative(ROOT, videoToCheck)}.`);
       }
       if (blownFrames / Math.max(1, frames) > 0.25) {
         errors.push(`Video QC: detected ${blownFrames}/${frames} blank overexposed frames in ${path.relative(ROOT, videoToCheck)}.`);
+      }
+      if (hardCuts > 5) {
+        warnings.push(
+          `Video QC: detected ${hardCuts} hard-cut jumps (> 5); prefer GlyphIris / brickWipe / inkWipe / dissolve transitions.`,
+        );
       }
       const darkErrLimit = activeThemePack ? Math.max(0.5, activeThemePack.rules.maxDarkCurtainRatio + 0.25) : 0.5;
       const darkWarnLimit = activeThemePack ? activeThemePack.rules.maxDarkCurtainRatio + 0.1 : 0.35;

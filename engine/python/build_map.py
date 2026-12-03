@@ -243,6 +243,18 @@ MAP_PRESETS: dict[str, dict] = {
         "coastVariation": 0.25,
         "edgeFadePx": 0.0,
     },
+    "carved_atlas": {
+        "seaColor": "#EEE6D9",
+        "landColor": "#E3D3B3",
+        "coastStroke": "#3D3026",
+        "coastWidth": 2.2,
+        "coastOpacity": 0.85,
+        "coastSmooth": 1.1,
+        "coastVariation": 0.15,
+        "waterlineRipples": True,
+        "reliefContours": True,
+        "edgeFadePx": 36.0,
+    },
 }
 
 
@@ -350,17 +362,60 @@ def build_map(cfg: dict) -> None:
     for c in range(3):
         base_arr[:, :, c] = sea_rgb[c] * (1.0 - land_alpha) + land_rgb[c] * land_alpha
 
-    # Optional crisp coastal ink contour (Mode C fine sepia contour, or Mode D bold hand-inked outline)
+    # Optional engraved relief contours + copperplate coastal waterline ripples
+    use_ripples = bool(cfg.get("waterlineRipples", False))
+    use_relief = bool(cfg.get("reliefContours", False))
     coast_hex = cfg.get("coastStroke")
     coast_width = float(cfg.get("coastWidth", 1.8))
     coast_opacity = float(cfg.get("coastOpacity", 0.72))
-    if coast_hex:
+    if coast_hex or use_ripples or use_relief:
         from scipy import ndimage as ndi
 
-        c_rgb = hex_to_rgb(coast_hex)
         land_bin = np.array(land_mask_hi, dtype=np.uint8) > 127
         dist_out = ndi.distance_transform_edt(~land_bin)
         dist_in = ndi.distance_transform_edt(land_bin)
+
+        if use_relief:
+            relief_step = float(cfg.get("reliefStepPx", 22.0)) * ss
+            ridge_tint = np.clip((dist_in / (relief_step * 2.2)), 0.0, 1.0)
+            ridge_lo = Image.fromarray((ridge_tint * 255.0).astype(np.uint8), mode="L").resize(
+                (w, h), Image.Resampling.LANCZOS
+            )
+            ridge_a = (np.array(ridge_lo, dtype=np.float32) / 255.0) * land_alpha * 0.14
+            carved_rgb = hex_to_rgb(cfg.get("reliefShadeColor", "#C8B38C"))
+            for c in range(3):
+                base_arr[:, :, c] = base_arr[:, :, c] * (1.0 - ridge_a) + carved_rgb[c] * ridge_a
+
+            ring_band = np.zeros((H, W), dtype=np.float32)
+            for ring_px in (14.0, 32.0):
+                d_target = ring_px * ss
+                ring_band = np.maximum(ring_band, np.clip(1.0 - np.abs(dist_in - d_target) / (1.3 * ss), 0.0, 1.0))
+            ring_lo = Image.fromarray((ring_band * 255.0).astype(np.uint8), mode="L").resize(
+                (w, h), Image.Resampling.LANCZOS
+            )
+            ring_a = (np.array(ring_lo, dtype=np.float32) / 255.0) * land_alpha * 0.18
+            ink_contour_rgb = hex_to_rgb(cfg.get("reliefStrokeColor", "#6D5B47"))
+            for c in range(3):
+                base_arr[:, :, c] = base_arr[:, :, c] * (1.0 - ring_a) + ink_contour_rgb[c] * ring_a
+
+        if use_ripples:
+            ripple_rgb = hex_to_rgb(cfg.get("rippleColor", coast_hex or "#5D4E3D"))
+            offsets_and_alpha = cfg.get("rippleOffsets") or [(8.0, 0.30), (18.0, 0.19), (30.0, 0.10)]
+            sea_fade = (1.0 - land_alpha) * edge_fade
+            ripple_acc = np.zeros((H, W), dtype=np.float32)
+            for dist_px, r_op in offsets_and_alpha:
+                d_target = float(dist_px) * ss
+                band = np.clip(1.0 - np.abs(dist_out - d_target) / (1.25 * ss), 0.0, 1.0) * float(r_op)
+                ripple_acc = np.maximum(ripple_acc, band)
+            ripple_lo = Image.fromarray(np.clip(ripple_acc * 255.0, 0, 255).astype(np.uint8), mode="L").resize(
+                (w, h), Image.Resampling.LANCZOS
+            )
+            ripple_a = (np.array(ripple_lo, dtype=np.float32) / 255.0) * sea_fade
+            for c in range(3):
+                base_arr[:, :, c] = base_arr[:, :, c] * (1.0 - ripple_a) + ripple_rgb[c] * ripple_a
+
+    if coast_hex:
+        c_rgb = hex_to_rgb(coast_hex)
         half_w = (coast_width * ss) * 0.5
         coast_var = float(cfg.get("coastVariation", 0.0))
         if coast_var > 0.01:

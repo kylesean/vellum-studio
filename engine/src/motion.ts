@@ -1,10 +1,5 @@
-import { Easing, interpolate, spring } from 'remotion';
+import { spring } from 'remotion';
 import { VELLUM_FPS } from './theme';
-
-/** seconds → frames (defaults to 60fps editorial master clock, half-up matching Python compiler). */
-export const sec = (s: number, fps = VELLUM_FPS): number => Math.floor(s * fps + 0.5);
-
-export type Key = [frame: number, value: number];
 
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -22,26 +17,6 @@ export const easeOutExpo = (t: number): number => {
 export const easeInOutCubic = (t: number): number => {
   const x = clamp01(t);
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-};
-
-export const easeOutBack = (t: number): number => {
-  const x = clamp01(t);
-  const c1 = 1.45;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-};
-
-const EASE = Easing.bezier(0.22, 1, 0.36, 1);
-
-/** Keyframed scalar track (smooth editorial bezier per segment, clamped). */
-export const kf = (f: number, keys: Key[], easing: (t: number) => number = EASE): number => {
-  if (keys.length === 1) return keys[0][1];
-  return interpolate(
-    f,
-    keys.map((k) => k[0]),
-    keys.map((k) => k[1]),
-    { easing, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
-  );
 };
 
 export const SPRING = {

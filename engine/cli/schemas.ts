@@ -48,10 +48,12 @@ const BeatSchema = z
       .optional(),
     atempo: z.number().min(0.5).max(2.0).optional(),
     audioFile: z.string().min(1).optional(),
+    silent: z.boolean().optional(),
+    durationSec: z.number().min(0.4).max(30).optional(),
     cues: z.array(CueSchema).min(1).optional(),
   })
-  .refine((b) => typeof b.zh === 'string' || (Array.isArray(b.cues) && b.cues.length > 0), {
-    message: 'Each beat must specify either `zh` or non-empty `cues`',
+  .refine((b) => Boolean(b.silent) || typeof b.zh === 'string' || (Array.isArray(b.cues) && b.cues.length > 0), {
+    message: 'Each beat must specify either `zh` or non-empty `cues` (unless silent: true)',
   });
 
 const SfxSchema = z.strictObject({
@@ -73,10 +75,12 @@ export function buildAudioSchema(allowScratchSlug = false) {
     voice: z.string().optional(),
     voiceRate: z.string().optional(),
     tailSec: z.number().min(0).max(6).optional(),
+    silent: z.boolean().optional(),
+    mode: z.enum(['narrated', 'visual', 'silent', 'sfx-only']).optional(),
     tts: z
       .strictObject({
         provider: z
-          .enum(['edge', 'openai', 'openai-compatible', 'gemini-tts', 'gemini', 'fish-audio', 'fish', 'local'])
+          .enum(['edge', 'openai', 'openai-compatible', 'gemini-tts', 'gemini', 'fish-audio', 'fish', 'local', 'silent', 'none', 'visual'])
           .optional(),
         baseUrl: ApiBaseUrlSchema.optional(),
         model: z.string().optional(),
@@ -155,6 +159,8 @@ export function buildAssetsSchema(allowScratchSlug = false) {
         fps: z.number().int().min(4).max(60).optional(),
         loop: z.boolean().optional(),
         baseFrame: z.string().min(1).optional(),
+        paletteLock: z.boolean().optional(),
+        inkThickenPx: z.number().int().min(0).max(6).optional(),
         notes: z.string().optional(),
         prompt: z.string().optional(),
       }),
@@ -166,12 +172,17 @@ export const AssetsConfigSchema = buildAssetsSchema(false);
 
 export const MapConfigSchema = z.strictObject({
   $schema: z.string().optional(),
-  preset: z.enum(['economist_flat', 'nautical_chart', 'woodcut_atlas']).optional(),
+  preset: z.enum(['economist_flat', 'nautical_chart', 'woodcut_atlas', 'carved_atlas']).optional(),
   width: z.number().int().min(256).optional(),
   height: z.number().int().min(256).optional(),
   source: z.string().min(1).optional(),
   sourceObject: z.string().min(1).optional(),
   preserveIslands: z.boolean().optional(),
+  waterlineRipples: z.boolean().optional(),
+  reliefContours: z.boolean().optional(),
+  reliefShadeColor: z.string().regex(HEX_COLOR_RE, 'Expected #RGB or #RRGGBB hex color').optional(),
+  reliefStrokeColor: z.string().regex(HEX_COLOR_RE, 'Expected #RGB or #RRGGBB hex color').optional(),
+  rippleColor: z.string().regex(HEX_COLOR_RE, 'Expected #RGB or #RRGGBB hex color').optional(),
   bbox: z
     .strictObject({
       lon0: z.number().min(-180).max(180),
@@ -254,7 +265,7 @@ export const ThemePackSchema = z.strictObject({
     vignette: z.number().min(0).max(0.35),
   }),
   subtitleLayout: z.enum(['en-zh', 'zh-en', 'en', 'zh', 'none']),
-  mapPreset: z.enum(['economist_flat', 'nautical_chart', 'woodcut_atlas']),
+  mapPreset: z.enum(['economist_flat', 'nautical_chart', 'woodcut_atlas', 'carved_atlas']),
   artStyle: z.strictObject({
     imagePromptPrefix: z.string().min(10),
     videoPromptPrefix: z.string().min(10),
@@ -296,6 +307,8 @@ const BaseShotFields = {
   camera: z.enum(CAMERA_PRESETS).optional(),
   /** How this shot enters. Default `fade`. */
   transition: z.enum(TRANSITION_PRESETS).optional(),
+  /** Optional portal glyph for typographic iris entrance (`GlyphIris`). */
+  irisGlyph: z.string().min(1).max(4).optional(),
   /** Optional atmospheric secondary-motion particles (`AmbientParticles`). Default `none`. */
   particles: z.enum(PARTICLE_PRESETS).optional(),
 };
@@ -380,7 +393,7 @@ export const ShotSchema = z.discriminatedUnion('type', [
   z.strictObject({
     ...BaseShotFields,
     type: z.literal('diagram_stage'),
-    diagram: z.enum(['semantic_ladder', 'sundial', 'constellation', 'pronunciation_wave', 'tally_marks', 'thermometer']),
+    diagram: z.enum(['semantic_ladder', 'sundial', 'constellation', 'pronunciation_wave', 'tally_marks', 'thermometer', 'equation']),
     title: z.string().optional(),
     steps: z
       .array(z.strictObject({ label: z.string().min(1), era: z.string().optional(), highlight: z.boolean().optional() }))
@@ -394,6 +407,25 @@ export const ShotSchema = z.discriminatedUnion('type', [
     gaugeMinLabel: z.string().optional(),
     gaugeMaxLabel: z.string().optional(),
     gaugeTicks: z.array(z.string().min(1)).optional(),
+    equationStages: z
+      .array(
+        z.strictObject({
+          offsetFrames: z.number().int().min(0).optional(),
+          label: z.string().optional(),
+          note: z.string().optional(),
+          tokens: z.array(
+            z.strictObject({
+              id: z.string().min(1),
+              text: z.string().min(1),
+              accent: z.boolean().optional(),
+              strike: z.boolean().optional(),
+              sup: z.string().optional(),
+            }),
+          ).min(1),
+        }),
+      )
+      .min(1)
+      .optional(),
   }),
   z.strictObject({
     ...BaseShotFields,

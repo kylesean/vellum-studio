@@ -1,7 +1,7 @@
 import React from 'react';
 import { C, fontCss } from './theme';
 import { useThemeFonts } from './fontContext';
-import { clamp01, eased, easeOutCubic, easeOutExpo, lerp } from './motion';
+import { clamp01, eased, easeInOutCubic, easeOutCubic, easeOutExpo, lerp } from './motion';
 import { INK_PALETTE } from './editorial_vectors';
 
 /* ------------------------------------------------------------------------- *
@@ -607,5 +607,244 @@ export const ThermometerGauge: React.FC<{
         {inverted ? maxLabel : minLabel}
       </text>
     </svg>
+  );
+};
+
+export interface EquationToken {
+  id: string;
+  text: string;
+  accent?: boolean;
+  strike?: boolean;
+  sup?: string;
+  color?: string;
+}
+
+export interface EquationStage {
+  at: number;
+  label?: string;
+  tokens: readonly EquationToken[];
+  note?: string;
+  morphFrames?: number;
+}
+
+const estimateTokenWidth = (tok: EquationToken, fontSize: number): number => {
+  const base = [...tok.text].reduce((acc, ch) => {
+    if ('iIl1|· '.includes(ch)) return acc + fontSize * 0.34;
+    if ('+=−-×÷→↔'.includes(ch)) return acc + fontSize * 0.62;
+    if ('mMwW'.includes(ch)) return acc + fontSize * 0.78;
+    return acc + fontSize * 0.56;
+  }, 0);
+  return base + (tok.sup ? tok.sup.length * fontSize * 0.34 : 0) + fontSize * 0.24;
+};
+
+const layoutEquationSlots = (
+  tokens: readonly EquationToken[],
+  fontSize: number,
+  gap: number,
+): Map<string, { cx: number; w: number }> => {
+  const widths = tokens.map((t) => estimateTokenWidth(t, fontSize));
+  const totalW = widths.reduce((a, b) => a + b, 0) + Math.max(0, tokens.length - 1) * gap;
+  let cursor = -totalW / 2;
+  const map = new Map<string, { cx: number; w: number }>();
+  tokens.forEach((tok, idx) => {
+    const w = widths[idx];
+    map.set(tok.id, { cx: cursor + w / 2, w });
+    cursor += w + gap;
+  });
+  return map;
+};
+
+/**
+ * Animated algebraic / phonetic equation balancer.
+ * Shared tokens track horizontally by `id` across stages via cubic ease-in-out
+ * motion while dropped terms softly rise/cancel with calligraphic strike lines.
+ */
+export const EquationMorph: React.FC<{
+  stages: readonly EquationStage[];
+  f: number;
+  centerX?: number;
+  y?: number;
+  fontSize?: number;
+  gap?: number;
+  inkColor?: string;
+  accentColor?: string;
+  style?: React.CSSProperties;
+}> = ({
+  stages,
+  f,
+  centerX = 540,
+  y = 920,
+  fontSize = 92,
+  gap = 12,
+  inkColor = INK_PALETTE.ink,
+  accentColor = INK_PALETTE.red,
+  style,
+}) => {
+  const TF = useThemeFonts();
+  if (!stages.length || f < stages[0].at - 4) return null;
+
+  let idx = 0;
+  for (let i = 0; i < stages.length; i++) {
+    if (f >= stages[i].at) idx = i;
+  }
+
+  const curr = stages[idx];
+  const prev = idx > 0 ? stages[idx - 1] : null;
+  const morphDur = curr.morphFrames ?? 34;
+  const p = prev ? eased(f, curr.at, curr.at + morphDur, easeInOutCubic) : 1;
+  const rawEnter = eased(f, stages[0].at, stages[0].at + 20, easeOutCubic);
+
+  const currSlots = layoutEquationSlots(curr.tokens, fontSize, gap);
+  const prevSlots = prev ? layoutEquationSlots(prev.tokens, fontSize, gap) : currSlots;
+  const currById = new Map(curr.tokens.map((t) => [t.id, t]));
+  const prevIds = prev ? new Set(prev.tokens.map((t) => t.id)) : new Set(curr.tokens.map((t) => t.id));
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: y - fontSize * 1.4,
+        height: fontSize * 3.1,
+        pointerEvents: 'none',
+        opacity: rawEnter,
+        ...style,
+      }}
+    >
+      {curr.label ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            textAlign: 'center',
+            font: fontCss(TF.label, 20),
+            letterSpacing: '0.16em',
+            textTransform: 'uppercase',
+            color: C.inkSoft,
+            opacity: clamp01(p * 1.4),
+          }}
+        >
+          {curr.label}
+        </div>
+      ) : null}
+
+      {prev && p < 0.99
+        ? prev.tokens
+            .filter((t) => !currById.has(t.id))
+            .map((tok) => {
+              const slot = prevSlots.get(tok.id);
+              if (!slot) return null;
+              const fade = 1 - clamp01(p * 1.6);
+              if (fade <= 0.01) return null;
+              const dy = -p * 30;
+              const col = tok.color ?? (tok.accent ? accentColor : inkColor);
+              return (
+                <div
+                  key={`out_${tok.id}`}
+                  style={{
+                    position: 'absolute',
+                    left: centerX + slot.cx - slot.w / 2,
+                    top: fontSize * 0.65 + dy,
+                    width: slot.w,
+                    textAlign: 'center',
+                    font: fontCss(TF.display, fontSize),
+                    fontStyle: 'italic',
+                    color: col,
+                    opacity: fade,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {tok.text}
+                  {tok.sup ? (
+                    <sup style={{ fontSize: Math.round(fontSize * 0.52), verticalAlign: 'super' }}>{tok.sup}</sup>
+                  ) : null}
+                </div>
+              );
+            })
+        : null}
+
+      {curr.tokens.map((tok) => {
+        const cSlot = currSlots.get(tok.id)!;
+        const pSlot = prevSlots.get(tok.id);
+        const kept = prev && prevIds.has(tok.id) && pSlot;
+        const cx = kept ? lerp(pSlot.cx, cSlot.cx, p) : cSlot.cx;
+        const dy = kept || !prev ? 0 : lerp(26, 0, p);
+        const op = kept || !prev ? 1 : clamp01((p - 0.12) * 1.4);
+        const col = tok.color ?? (tok.accent ? accentColor : inkColor);
+        const strikeP = tok.strike ? clamp01((p - 0.35) / 0.45) : 0;
+
+        return (
+          <div
+            key={tok.id}
+            style={{
+              position: 'absolute',
+              left: centerX + cx - cSlot.w / 2,
+              top: fontSize * 0.65 + dy,
+              width: cSlot.w,
+              textAlign: 'center',
+              font: fontCss(TF.display, fontSize),
+              fontStyle: 'italic',
+              color: col,
+              opacity: op,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {tok.text}
+            {tok.sup ? (
+              <sup style={{ fontSize: Math.round(fontSize * 0.52), verticalAlign: 'super' }}>{tok.sup}</sup>
+            ) : null}
+            {strikeP > 0.01 ? (
+              <svg
+                width={cSlot.w}
+                height={fontSize * 1.15}
+                viewBox={`0 0 ${cSlot.w} ${fontSize * 1.15}`}
+                style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}
+              >
+                <line
+                  x1={cSlot.w * 0.08}
+                  y1={fontSize * 0.85}
+                  x2={lerp(cSlot.w * 0.08, cSlot.w * 0.92, strikeP)}
+                  y2={lerp(fontSize * 0.85, fontSize * 0.25, strikeP)}
+                  stroke={accentColor}
+                  strokeWidth={6}
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : null}
+          </div>
+        );
+      })}
+
+      <div
+        style={{
+          position: 'absolute',
+          left: centerX - 240,
+          width: 480,
+          top: fontSize * 1.98,
+          height: 2,
+          backgroundColor: `${C.inkSoft}55`,
+        }}
+      />
+      {curr.note ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: 96,
+            right: 96,
+            top: fontSize * 2.15,
+            textAlign: 'center',
+            font: fontCss(TF.caption, 28),
+            fontStyle: 'italic',
+            color: C.inkSoft,
+            opacity: clamp01(p * 1.5),
+          }}
+        >
+          {curr.note}
+        </div>
+      ) : null}
+    </div>
   );
 };

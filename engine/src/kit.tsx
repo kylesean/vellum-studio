@@ -12,6 +12,8 @@ export {
   CameraRig,
   ColorCurtain,
   CompassRose,
+  EngravedHatchOverlay,
+  GlyphIris,
   InkUnderline,
   LetterpressStamp,
   LivingProp,
@@ -31,10 +33,13 @@ export {
 export {
   ArchivalSlip,
   ConstellationPlot,
+  EquationMorph,
   GlyphAnatomy,
   SemanticLadder,
   SundialArc,
   ThermometerGauge,
+  type EquationStage,
+  type EquationToken,
 } from './editorial_diagrams';
 
 export { FontThemeContext, useThemeFonts } from './fontContext';

@@ -531,7 +531,7 @@ function cmdAudit(args: string[]): number {
     if (res.videoQc) {
       const q = res.videoQc;
       console.log(
-        `  [QC   ] frames=${q.frames}, black=${q.blackFrames}, dark=${(q.darkRatio * 100).toFixed(1)}%, static=${(q.staticRatio * 100).toFixed(0)}% (max ${q.maxStaticSec}s), meanΔ=${q.mean}`,
+        `  [QC   ] frames=${q.frames}, black=${q.blackFrames}, dark=${(q.darkRatio * 100).toFixed(1)}%, static=${(q.staticRatio * 100).toFixed(0)}% (max ${q.maxStaticSec}s), cuts=${q.hardCuts}, meanΔ=${q.mean}`,
       );
     }
     for (const e of res.errors) console.log(`  [ERROR] ${e}`);
@@ -696,7 +696,7 @@ function cmdPreview(args: string[]): number {
   const qc = measureMotionEnergy(out);
   if (qc) {
     console.log(
-      `[vellum-qc] pixels: frames=${qc.frames}, black=${qc.blackFrames}, dark=${(qc.darkRatio * 100).toFixed(1)}%, static=${(qc.staticRatio * 100).toFixed(0)}% (max ${qc.maxStaticSec}s), meanΔ=${qc.mean}`,
+      `[vellum-qc] pixels: frames=${qc.frames}, black=${qc.blackFrames}, dark=${(qc.darkRatio * 100).toFixed(1)}%, static=${(qc.staticRatio * 100).toFixed(0)}% (max ${qc.maxStaticSec}s), cuts=${qc.hardCuts}, meanΔ=${qc.mean}`,
     );
     if (qc.blackFrames >= 2 || qc.blackFrames / Math.max(1, qc.frames) > 0.05) {
       console.error(`[vellum-qc] ERROR: detected ${qc.blackFrames}/${qc.frames} black frames in preview.`);

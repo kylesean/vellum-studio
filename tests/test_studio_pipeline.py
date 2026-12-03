@@ -22,7 +22,7 @@ from build_audio import (
     synth_micro_sfx,
 )
 from build_map import _decode_topojson, build_map, hex_to_rgb, load_land_polygons, project_pt
-from process_assets import cutout_white, emit_prompt_sheet, process_assets
+from process_assets import VELLUM_PRINT_PALETTE, cutout_white, emit_prompt_sheet, process_assets, quantize_vellum_print
 
 
 class TestVellumPipeline(unittest.TestCase):
@@ -279,6 +279,48 @@ class TestVellumPipeline(unittest.TestCase):
         self.assertAlmostEqual(x_east, 300.0, places=3)
         with self.assertRaises(ValueError):
             build_map({"bbox": {"lon0": 10.0, "lon1": 10.0, "lat0": 0.0, "lat1": 10.0}, "baseFile": "_t/b.png"})
+
+        # Silent visual mode resolves cleanly, palette quantization snaps to Vellum print tones,
+        # and carved_atlas generates coastline ripples + interior contours
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(resolve_tts_provider({"silent": True}, Path(td)).name, "silent")
+            self.assertEqual(resolve_tts_provider({"tts": {"provider": "silent"}}, Path(td)).name, "silent")
+            sample = np.full((32, 32, 4), 255, dtype=np.uint8)
+            sample[8:24, 8:24, :3] = (170, 50, 30)
+            q = quantize_vellum_print(sample, ink_thicken_px=1)
+            fg_cols = {tuple(int(c) for c in px) for px in q[q[:, :, 3] >= 24][:, :3]}
+            self.assertTrue(fg_cols.issubset(set(VELLUM_PRINT_PALETTE)))
+
+            pub_carved = ROOT / "public/_test_carved_tmp"
+            pub_carved.mkdir(parents=True, exist_ok=True)
+            gj = pub_carved / "isle.geojson"
+            gj.write_text(
+                json.dumps(
+                    {
+                        "type": "FeatureCollection",
+                        "features": [
+                            {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[10, 40], [16, 40], [16, 46], [10, 46], [10, 40]]]}, "properties": {}}
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            try:
+                build_map(
+                    {
+                        "preset": "carved_atlas",
+                        "source": "public/_test_carved_tmp/isle.geojson",
+                        "bbox": {"lon0": 6, "lon1": 20, "lat0": 36, "lat1": 50},
+                        "width": 240,
+                        "height": 320,
+                        "baseFile": "_test_carved_tmp/base.png",
+                    }
+                )
+                self.assertTrue((pub_carved / "base.png").exists())
+            finally:
+                if pub_carved.exists():
+                    import shutil
+                    shutil.rmtree(pub_carved, ignore_errors=True)
 
 
 if __name__ == "__main__":

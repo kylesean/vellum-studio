@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
+from scipy import ndimage as ndi
 
 from vectorize import vectorize_asset
 
@@ -103,6 +104,53 @@ def _flood_cutout_rgb(arr: np.ndarray, thresh: int = 238, clear_holes: bool = Tr
     return np.dstack([np.clip(out_rgb, 0, 255).astype(np.uint8), np.clip(alpha, 0, 255).astype(np.uint8)])
 
 
+VELLUM_PRINT_PALETTE: tuple[tuple[int, int, int], ...] = (
+    (36, 26, 18),
+    (152, 56, 32),
+    (40, 64, 88),
+    (176, 144, 88),
+    (238, 230, 217),
+    (240, 218, 182),
+)
+
+
+def quantize_vellum_print(
+    rgba: np.ndarray,
+    *,
+    ink_thicken_px: int = 0,
+    palette: tuple[tuple[int, int, int], ...] = VELLUM_PRINT_PALETTE,
+) -> np.ndarray:
+    """Lock opaque foreground pixels onto the 6-tone flat print palette."""
+    out = rgba.copy()
+    fg = out[:, :, 3] >= 24
+    if not np.any(fg):
+        return out
+
+    rgb = out[:, :, :3].astype(np.float32)
+    pal = np.array(palette, dtype=np.float32)
+    weights = np.array([0.30, 0.59, 0.11], dtype=np.float32)
+
+    fg_rgb = rgb[fg]
+    diff = fg_rgb[:, None, :] - pal[None, :, :]
+    dist2 = np.sum((diff * diff) * weights[None, None, :], axis=2)
+    nearest = np.argmin(dist2, axis=1)
+
+    idx_map = np.full(out.shape[:2], -1, dtype=np.int16)
+    idx_map[fg] = nearest.astype(np.int16)
+
+    if ink_thicken_px > 0:
+        ink_mask = idx_map == 0
+        dilated_ink = ndi.binary_dilation(ink_mask, iterations=int(ink_thicken_px)) & (out[:, :, 3] >= 128)
+        idx_map[dilated_ink] = 0
+
+    quant_rgb = np.array(palette, dtype=np.uint8)
+    valid = idx_map >= 0
+    out_rgb = out[:, :, :3]
+    out_rgb[valid] = quant_rgb[idx_map[valid]]
+    out[:, :, :3] = out_rgb
+    return out
+
+
 def cutout_white(
     src: Path,
     dst: Path,
@@ -110,6 +158,8 @@ def cutout_white(
     pad: int = 12,
     crop: bool = True,
     clear_holes: bool = True,
+    palette_lock: bool = False,
+    ink_thicken_px: int = 0,
 ) -> tuple[int, int]:
     """Lossless boundary flood-fill cutout on pure solid white (#FFFFFF) with enclosed-hole & fringe removal."""
     im = Image.open(src).convert("RGBA")
@@ -118,6 +168,9 @@ def cutout_white(
         rgba = arr_rgba
     else:
         rgba = _flood_cutout_rgb(arr_rgba[:, :, :3], thresh=thresh, clear_holes=clear_holes)
+
+    if palette_lock or ink_thicken_px > 0:
+        rgba = quantize_vellum_print(rgba, ink_thicken_px=int(ink_thicken_px))
 
     h, w, _ = rgba.shape
     if crop:
@@ -443,6 +496,8 @@ def process_assets(manifest_path: Path, force: bool = False) -> int:
                         pad=int(item.get("pad", 12)),
                         crop=bool(item.get("crop", True)),
                         clear_holes=bool(item.get("clearHoles", True)),
+                        palette_lock=bool(item.get("paletteLock", False)),
+                        ink_thicken_px=int(item.get("inkThickenPx", 0)),
                     )
                     src_rgba = Image.open(tmp_png).convert("RGBA")
                     vres = vectorize_asset(
@@ -469,6 +524,8 @@ def process_assets(manifest_path: Path, force: bool = False) -> int:
                     pad=int(item.get("pad", 12)),
                     crop=bool(item.get("crop", True)),
                     clear_holes=bool(item.get("clearHoles", True)),
+                    palette_lock=bool(item.get("paletteLock", False)),
+                    ink_thicken_px=int(item.get("inkThickenPx", 0)),
                 )
                 print(f"  [CUTOUT] {aid} -> public/{item['target']} ({w}x{h})")
                 if reusable and dst.resolve() != shared_dst.resolve():

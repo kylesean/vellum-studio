@@ -47,10 +47,13 @@ import {
   ArchivalSlip,
   DualSubtitleBar,
   EditorialHeader,
+  EngravedHatchOverlay,
+  EquationMorph,
   EtymologyBracket,
   FontThemeContext,
   GhostLeadStack,
   GlyphAnatomy,
+  GlyphIris,
   KineticLetters,
   LetterMorph,
   MapPinLabel,
@@ -677,6 +680,27 @@ test('FontThemeContext propagates all 6 font themes without falling back to hard
         React.createElement(SplitComparison, { f: 60, at: 0, topLabel: 'ITALIAN', topWord: 'mercoledì', bottomLabel: 'ENGLISH', bottomWord: 'Wednesday' }),
         React.createElement(ThermometerGauge, { level: 0.72, inverted: true, minLabel: 'water boils', maxLabel: 'water freezes' }),
         React.createElement(ParallaxGroundBand, { f: 60 }),
+        React.createElement(EngravedHatchOverlay, {}),
+        React.createElement(
+          GlyphIris,
+          { f: 30, at: 0, glyph: 'o' },
+          React.createElement('div', null, 'Portal Child'),
+        ),
+        React.createElement(EquationMorph, {
+          f: 60,
+          stages: [
+            {
+              at: 0,
+              label: 'BALANCE',
+              tokens: [
+                { id: 'x', text: 'x', sup: '2', accent: true },
+                { id: 'eq', text: '=' },
+                { id: 'rhs', text: '64', strike: true },
+              ],
+              note: 'restore the square',
+            },
+          ],
+        }),
       ),
     );
     assert.ok(html.includes(expectedFamily), `Expected '${expectedFamily}' in ${themeName} markup`);
@@ -690,13 +714,36 @@ test('StoryboardSchema + audit support particles, propMotion, brickWipe, thermom
     theme: 'vellum-classic',
     fontTheme: 'folio',
     shots: [
-      { beats: ['b01'], type: 'hero_prop_stage', asset: 'ship', propMotion: 'sail', particles: 'seaMist', transition: 'brickWipe' },
+      { beats: ['b01'], type: 'hero_prop_stage', asset: 'ship', propMotion: 'sail', particles: 'seaMist', transition: 'brickWipe', irisGlyph: 'o' },
       { beats: ['b02'], type: 'diagram_stage', diagram: 'thermometer', gaugeLevel: 0.7, gaugeInverted: true, gaugeMinLabel: '0 boil', gaugeMaxLabel: '100 freeze' },
+      {
+        beats: ['b02'],
+        type: 'diagram_stage',
+        diagram: 'equation',
+        equationStages: [{ offsetFrames: 0, label: 'STEP', tokens: [{ id: 'a', text: 'x' }, { id: 'b', text: '= 8' }] }],
+      },
       { beats: ['b03'], type: 'scene_stage', spriteAsset: 'walker', parallaxGround: true },
       { beats: ['b04'], type: 'custom_scene', component: 'HeroMetaphor', props: { count: 3 } },
     ],
   });
   assert.equal(sbOk.success, true, sbOk.success ? '' : sbOk.error.message);
+
+  const mapCarvedOk = MapConfigSchema.safeParse({
+    preset: 'carved_atlas',
+    bbox: { lon0: -10, lon1: 25, lat0: 34, lat1: 58 },
+    baseFile: 'episodes/demo/map/base.png',
+    waterlineRipples: true,
+    reliefContours: true,
+  });
+  assert.equal(mapCarvedOk.success, true, mapCarvedOk.success ? '' : mapCarvedOk.error.message);
+
+  const audioSilentOk = AudioConfigSchema.safeParse({
+    id: 'silent_demo',
+    silent: true,
+    mode: 'visual',
+    beats: [{ id: 'b01_hook', en: 'Silent glyph study', silent: true, durationSec: 2.5 }],
+  });
+  assert.equal(audioSilentOk.success, true, audioSilentOk.success ? '' : audioSilentOk.error.message);
 
   const slug = makeProbe();
   try {

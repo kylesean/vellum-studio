@@ -8,6 +8,7 @@ import {
   ConstellationPlot,
   type DualSubtitleCue,
   EditorialStage,
+  EquationMorph,
   EtymologyBracket,
   GlyphAnatomy,
   InkUnderline,
@@ -19,7 +20,7 @@ import {
   ThermometerGauge,
 } from './kit';
 import { clamp01, eased, easeOutCubic, easeOutExpo, lerp, SPRING, springAt } from './motion';
-import { AmbientParticles, CameraRig, LivingProp, MotionTransition, ParallaxGroundBand } from './cinema';
+import { AmbientParticles, CameraRig, GlyphIris, LivingProp, MotionTransition, ParallaxGroundBand } from './cinema';
 import type { CameraPreset, PropMotionPreset, ShotSpec, StoryboardSpec } from '../cli/schemas';
 export type { ShotSpec, StoryboardSpec };
 
@@ -754,6 +755,30 @@ export const StoryboardRenderer: React.FC<StoryboardRendererProps> = ({
                 mercuryColor={P.accent}
                 inkColor={fgColor}
               />
+            ) : shot.diagram === 'equation' ? (
+              <EquationMorph
+                f={f}
+                y={220}
+                inkColor={fgColor}
+                accentColor={P.accent}
+                stages={(
+                  shot.equationStages ?? [
+                    {
+                      offsetFrames: 0,
+                      tokens: [
+                        { id: 'lhs', text: 'a' },
+                        { id: 'op', text: '+' },
+                        { id: 'rhs', text: 'b', accent: true },
+                      ],
+                    },
+                  ]
+                ).map((st, idx) => ({
+                  at: f0 + (st.offsetFrames ?? idx * 45),
+                  label: st.label,
+                  note: st.note,
+                  tokens: st.tokens,
+                }))}
+              />
             ) : (
               <TallyMarks count={shot.tallyCount ?? 40} progress={diagP} color={fgColor} />
             )}
@@ -1019,17 +1044,8 @@ export const StoryboardRenderer: React.FC<StoryboardRendererProps> = ({
           opacity and flash the stage background for a frame or two. */}
       {windows
         .filter((w) => f >= w.startCut && f < w.endCut + 8)
-        .map((w) => (
-          <MotionTransition
-            key={`shot-${w.startCut}`}
-            f={f}
-            from={w.startCut}
-            to={w.endCut}
-            enter={w.shot.transition ?? 'fade'}
-            enterFrames={w.shot.transition && w.shot.transition !== 'fade' ? 16 : 20}
-            exit="fade"
-            exitFrames={6}
-          >
+        .map((w) => {
+          const rig = (
             <CameraRig
               f={f}
               from={w.startCut}
@@ -1045,16 +1061,42 @@ export const StoryboardRenderer: React.FC<StoryboardRendererProps> = ({
             >
               {renderShot(w)}
             </CameraRig>
-            {w.shot.particles && w.shot.particles !== 'none' ? (
-              <AmbientParticles
-                f={f}
-                preset={w.shot.particles}
-                color={w.shot.dark ? P.nightInk : undefined}
-                opacity={w.shot.dark ? 0.28 : 0.36}
-              />
-            ) : null}
-          </MotionTransition>
-        ))}
+          );
+          return (
+            <MotionTransition
+              key={`shot-${w.startCut}`}
+              f={f}
+              from={w.startCut}
+              to={w.endCut}
+              enter={w.shot.transition ?? 'fade'}
+              enterFrames={w.shot.transition && w.shot.transition !== 'fade' ? 16 : 20}
+              exit="fade"
+              exitFrames={6}
+            >
+              {w.shot.irisGlyph ? (
+                <GlyphIris
+                  f={f}
+                  at={w.startCut}
+                  glyph={w.shot.irisGlyph}
+                  veilColor={w.shot.dark ? P.paper : P.night}
+                  outlineColor={P.accent}
+                >
+                  {rig}
+                </GlyphIris>
+              ) : (
+                rig
+              )}
+              {w.shot.particles && w.shot.particles !== 'none' ? (
+                <AmbientParticles
+                  f={f}
+                  preset={w.shot.particles}
+                  color={w.shot.dark ? P.nightInk : undefined}
+                  opacity={w.shot.dark ? 0.28 : 0.36}
+                />
+              ) : null}
+            </MotionTransition>
+          );
+        })}
     </EditorialStage>
   );
 };
